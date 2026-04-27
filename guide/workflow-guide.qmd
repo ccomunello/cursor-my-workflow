@@ -1,5 +1,5 @@
 ---
-title: "My Claude Code Setup"
+title: "My Cursor Academic Workflow"
 subtitle: "A Comprehensive Guide to AI-Assisted Academic Workflows: Slides, Papers, Analysis, and Beyond"
 author: "Pedro H. C. Sant'Anna"
 date: "2026-04-15"
@@ -30,6 +30,11 @@ format:
         </style>
 ---
 
+::: {.callout-important}
+## Cursor template
+This repository migrated from **Claude Code** to **Cursor**. Authoritative setup: [`AGENTS.md`](../AGENTS.md) and [`.cursor/`](../.cursor/). Some later sections still mention Claude Code features for historical context --- prefer `AGENTS.md` when they conflict.
+:::
+
 # Why This Workflow Exists {#sec-why}
 
 ## The Problem
@@ -41,23 +46,23 @@ If you've ever done serious academic work --- built lecture slides, drafted a re
 - **Review is manual and exhausting.** You proofread 140 slides by hand. You re-read your paper for the fifth time looking for the same kinds of errors. You miss a typo in an equation. A student or referee catches it.
 - **No one checks the math.** Grammar checkers catch "teh" but not a flipped sign in a decomposition theorem, a misspecified regression, or a broken replication.
 
-This workflow solves all of these problems. You describe what you want --- "translate Lecture 5 to Quarto," "review my paper before submission," or "analyze this dataset and produce publication-ready tables" --- and Claude handles the rest: plans the approach, implements it, runs [specialized reviewers](#sec-system), fixes issues, verifies quality, and presents results. Like a contractor who manages the entire job.
+This workflow solves all of these problems. You describe what you want --- "translate Lecture 5 to Quarto," "review my paper before submission," or "analyze this dataset and produce publication-ready tables" --- and the **agent in Cursor** handles the rest: plans the approach, implements it, runs [specialized reviewers](#sec-system), fixes issues, verifies quality, and presents results. Like a contractor who manages the entire job.
 
-## What Makes Claude Code Different
+## What Makes This Template Different in Cursor
 
-Claude Code runs on your computer with full access to your file system, terminal, and git. It works as a **CLI tool**, a **VS Code extension**, or through the **Claude Desktop app** --- same capabilities, same configuration, different interface. Here is what that enables:
+**Cursor** (this template's primary surface) opens your repo, applies **project rules** from `.cursor/rules/`, and loads **skills** from `.cursor/skills/` when the task matches their descriptions. The agent can read and edit files, run the terminal, and use git. Here is what that enables:
 
 | Capability | What It Means for You |
 |-----------|----------------------|
 | Read & edit your files | Surgical edits to `.tex`, `.qmd`, `.R` files in place |
 | Run shell commands | Compile LaTeX, run R scripts, render Quarto --- directly |
 | Access git history | Commits, PRs, branches --- all from the conversation |
-| Persistent memory | CLAUDE.md + MEMORY.md survive across sessions |
-| Orchestrator pattern | Specific skills (`/qa-quarto`, `/review-paper --adversarial`, `/create-lecture`, …) run a 6-step verify-review-fix-score loop internally |
-| Multi-agent workflows | 14 specialized agents for proofreading, layout, pedagogy, code review, fact-checking |
-| Quality review | Advisory scoring inside `/commit` (halt + ask to override); targets: 80 commit, 90 PR, 95 excellence |
-| CLI/headless mode | Run from scripts: `claude -p "compile all lectures"` |
-| Browser bridge | Continue sessions on your phone via `/remote-control` |
+| Persistent memory | AGENTS.md + MEMORY.md survive across sessions |
+| Orchestrator pattern | Specific skills (**qa-quarto**, **review-paper** adversarial mode, **create-lecture**, …) run a 6-step verify-review-fix-score loop internally |
+| Multi-agent workflows | 14 specialized agents under `.cursor/agents/` for proofreading, layout, pedagogy, code review, fact-checking |
+| Quality review | Advisory scoring inside the **commit** skill (halt + ask to override); targets: 80 commit, 90 PR, 95 excellence |
+| Automation outside the editor | Use **CI**, scripts, or OS schedulers --- not a built-in headless "always-on" agent in this template |
+| Cross-device | Use git + saved plans/session logs; editor sessions do not automatically follow you across devices |
 
 ::: {.callout-tip}
 ## Case Study: Econ 730 at Emory
@@ -69,7 +74,7 @@ While this case study centers on slides, every component --- agents, orchestrato
 
 ## How It All Works Together
 
-Before diving into setup, here is the key insight: **skills hide most of the mechanics**. You describe what you want in plain English, Claude figures out which skill fits, and the skill runs the right agents and checks. There is no repo-wide daemon watching for plan approvals — the work happens *inside* the skill you invoke.
+Before diving into setup, here is the key insight: **skills hide most of the mechanics**. You describe what you want in plain English, the agent picks the matching skill (from descriptions in `SKILL.md` frontmatter), and the skill runs the right agents and checks. There is no repo-wide daemon watching for plan approvals --- the work happens *inside* the workflow you asked for.
 
 ### What You Do vs What the Skill Does
 
@@ -153,13 +158,13 @@ Most of the time, you just describe what you want and Claude handles the rest. E
 ::: {.callout-important}
 ## The Bottom Line
 
-**You talk, Claude orchestrates.** The 14 agents, 28 skills, and 24 rules exist so you don't have to think about them. Describe your goal, approve the plan, and let the system work.
+**You talk, the agent orchestrates.** The 14 agents, 28 skills, and 7 consolidated rule files exist so you don't have to think about them. Describe your goal, approve the plan, and let the system work.
 :::
 
 ::: {.callout-note}
 ## You Don't Need All of This on Day One
 
-This guide describes the full system --- 14 agents, 28 skills, 24 rules. That is the ceiling, not the floor. **Start with just CLAUDE.md and 2--3 skills** (`/compile-latex`, `/proofread`, `/commit`). Add rules and agents as you discover what you need. The template is designed for progressive adoption: fork it, fill in the placeholders, and start working. Everything else is there when you're ready.
+This guide describes the full system --- 14 agents, 28 skills, and 7 Cursor rule bundles. That is the ceiling, not the floor. **Start with [AGENTS.md](../AGENTS.md) and 2--3 skills** (e.g. compile-latex, proofread, commit). Add rules and agents as you discover what you need. The template is designed for progressive adoption: fork it, fill in the placeholders, and start working. Everything else is there when you're ready.
 :::
 
 ---
@@ -172,9 +177,9 @@ You need three things: install Claude Code, fork the repo, and paste a prompt. C
 
 | Requirement | What It Is | How to Get It |
 |-------------|-----------|---------------|
-| **Claude Code** | The AI tool that powers this workflow | `curl -fsSL https://claude.ai/install.sh | bash` ([docs](https://code.claude.com/docs/en/overview)) |
-| **Node.js 18+** | Required to run Claude Code | [nodejs.org](https://nodejs.org) |
-| **Claude account** | Authentication for Claude | [Claude Pro or Max subscription](https://claude.ai) or [Anthropic API key](https://console.anthropic.com) (pay per token) |
+| **Cursor** | The IDE + agent that powers this workflow | [cursor.com](https://cursor.com) |
+| **Node.js 18+** | Runs `scripts/check-surface-sync.mjs` | [nodejs.org](https://nodejs.org) |
+| **Model access** | Cursor uses your Cursor account / API keys | See Cursor billing docs |
 | **git** | Version control (for fork/clone) | Pre-installed on Mac; `brew install git` or [git-scm.com](https://git-scm.com) |
 
 **Optional** (install only what your project uses):
@@ -203,7 +208,7 @@ Claude Code itself is free and open source. You pay only for the Claude model us
 - [ ] Fork the repo and clone it locally
 - [ ] Run `claude` in the project directory (first run will prompt for authentication)
 - [ ] Paste the starter prompt (fill in your project details)
-- [ ] Wait for Claude to customize `CLAUDE.md` for your project
+- [ ] Wait for Claude to customize `AGENTS.md` for your project
 - [ ] Approve the configuration plan
 - [ ] Ask Claude to do something: *"Review my slides"* or *"Create a lecture on [topic]"*
 - [ ] Approve the task plan, watch it work, review the output
@@ -216,9 +221,9 @@ That's it. Everything else — agents, hooks, rules — runs automatically in th
 
 **"command not found: claude":** Install Claude Code first: `curl -fsSL https://claude.ai/install.sh | bash`. Requires Node.js 18+ (`node --version` to check).
 
-**Claude seems to ignore the configuration files:** Make sure you ran `claude` from inside the project directory (not a parent folder). Claude reads `.claude/` and `CLAUDE.md` from the current working directory.
+**Claude seems to ignore the configuration files:** Make sure you ran `claude` from inside the project directory (not a parent folder). Claude reads `.cursor/` and `AGENTS.md` from the current working directory.
 
-**Hooks not firing (no notifications, no reminders):** Check that Python 3 is installed (`python3 --version`) and hook files are executable (`chmod +x .claude/hooks/*`).
+**Hooks not firing (no notifications, no reminders):** Check that Python 3 is installed (`python3 --version`) and hook files are executable (`chmod +x .cursor/hooks/*`).
 
 **"What does plan approval look like?"** Claude presents a numbered plan and asks for your input. Say "approved", "looks good", or "revise step 3". That's it --- no special commands needed.
 
@@ -229,7 +234,7 @@ For more, see [Troubleshooting](#troubleshooting) in the Appendix.
 
 ```bash
 # Fork this repo on GitHub (click "Fork" on the repo page), then:
-git clone https://github.com/YOUR_USERNAME/claude-code-my-workflow.git my-project
+git clone https://github.com/YOUR_USERNAME/cursor-my-workflow.git my-project
 cd my-project
 ```
 
@@ -254,14 +259,14 @@ I am starting to work on **[PROJECT NAME]** in this repo. **[Describe your proje
 
 I want our collaboration to be structured, precise, and rigorous --- even if it takes more time. When creating visuals, everything must be polished and publication-ready. I don't want to repeat myself, so our workflow should be smart about remembering decisions and learning from corrections.
 
-I've set up the Claude Code academic workflow (forked from `pedrohcgs/claude-code-my-workflow`). The configuration files are already in this repo (`.claude/`, `CLAUDE.md`, templates, scripts). Please read them, understand the workflow, and then **update all configuration files to fit my project** --- fill in placeholders in `CLAUDE.md`, adjust rules if needed, and propose any customizations specific to my use case.
+I've set up the Claude Code academic workflow (forked from `pedrohcgs/claude-code-my-workflow`). The configuration files are already in this repo (`.cursor/`, `AGENTS.md`, templates, scripts). Please read them, understand the workflow, and then **update all configuration files to fit my project** --- fill in placeholders in `AGENTS.md`, adjust rules if needed, and propose any customizations specific to my use case.
 
 After that, use the plan-first workflow for all non-trivial tasks. Once I approve a plan, switch to contractor mode --- coordinate everything autonomously and only come back to me when there's ambiguity or a decision to make. For our first few sessions, check in with me a bit more often so I can learn how the workflow operates.
 
 Enter plan mode and start by adapting the workflow configuration for this project.
 :::
 
-**What this does:** Claude will read `CLAUDE.md` and all the rules, fill in your project name, institution, Beamer environments, CSS classes, and project state table, then propose any rule adjustments for your specific use case. You approve the plan, and Claude handles the rest. From there, you just describe what you want to build.
+**What this does:** Claude will read `AGENTS.md` and all the rules, fill in your project name, institution, Beamer environments, CSS classes, and project state table, then propose any rule adjustments for your specific use case. You approve the plan, and Claude handles the rest. From there, you just describe what you want to build.
 
 ## Optional: Manual Setup
 
@@ -270,7 +275,7 @@ If you prefer to configure things yourself instead of letting Claude handle it:
 ::: {.callout-note collapse="true"}
 ## Manual Configuration Steps (click to expand)
 
-**Customize CLAUDE.md** --- Open `CLAUDE.md` and replace all `[BRACKETED PLACEHOLDERS]`:
+**Customize AGENTS.md** --- Open `AGENTS.md` and replace all `[BRACKETED PLACEHOLDERS]`:
 
 1. **Project name and institution**
 2. **Folder structure** (adjust to your layout)
@@ -278,13 +283,13 @@ If you prefer to configure things yourself instead of letting Claude handle it:
 4. **Beamer environments** (your custom LaTeX environments)
 5. **CSS classes** (your Quarto theme classes)
 
-**Create your knowledge base** --- Open `.claude/rules/knowledge-base-template.md` and fill in:
+**Create your knowledge base** --- Open `.cursor/rules/knowledge-base-template.md` and fill in:
 
 1. **Notation registry** --- every symbol you use, where it's introduced, and anti-patterns
 2. **Applications database** --- datasets, papers, and R packages you reference
 3. **Design principles** --- what you've approved and what you've overridden
 
-**Configure permissions** --- Review `.claude/settings.json`. The template includes permissions for git, LaTeX, Quarto, R, and utility scripts. Add any additional tools you use.
+**Configure permissions** --- In Cursor, review **Settings → Chat / Agent / MCP** for what the agent may run. This template does not ship a Claude Code `settings.json`.
 
 **Test it:**
 
@@ -425,7 +430,7 @@ In Econ 730 Lecture 6, the critic caught that the Quarto version used `\cdots` (
 
 Individual agents are specialists. Skills like `/slide-excellence` and `/qa-quarto` coordinate a few agents for specific tasks. In day-to-day work, you don't have to think about which agents to run — the right skill runs the right agents for you.
 
-The **orchestrator protocol** (`.claude/rules/orchestrator-protocol.md`) defines the 6-step loop (IMPLEMENT → VERIFY → REVIEW → FIX → RE-VERIFY → SCORE) that skills implement internally. It is **not** a runtime daemon: plan approval does NOT auto-trigger this loop. You invoke a skill (e.g., `/create-lecture`, `/qa-quarto`, `/review-paper --adversarial`) and the skill runs the pattern within its own scope.
+The **orchestrator protocol** (`.cursor/rules/orchestrator-protocol.md`) defines the 6-step loop (IMPLEMENT → VERIFY → REVIEW → FIX → RE-VERIFY → SCORE) that skills implement internally. It is **not** a runtime daemon: plan approval does NOT auto-trigger this loop. You invoke a skill (e.g., `/create-lecture`, `/qa-quarto`, `/review-paper --adversarial`) and the skill runs the pattern within its own scope.
 
 What's mechanically implemented today: `/commit` (verifier + quality_score), `/qa-quarto` (critic-fixer loop), `/review-paper --adversarial` (critic-fixer loop), `/slide-excellence` (multi-agent fanout), `/review-paper --peer` (editor + 2 referees + cross-artifact). See [Pattern 2](#pattern-2-contractor-mode-orchestrator) for the complete workflow.
 
@@ -455,7 +460,7 @@ Points are deducted for issues:
 
 ### Mandatory Verification
 
-The verification protocol (`.claude/rules/verification-protocol.md`) requires that Claude compile, render, or otherwise verify every output before reporting a task as complete. Skills that implement the orchestrator pattern enforce this as Step 2: VERIFY. This means Claude **cannot** say "done" from within those skills without actually checking the output.
+The verification protocol (`.cursor/rules/verification-protocol.md`) requires that Claude compile, render, or otherwise verify every output before reporting a task as complete. Skills that implement the orchestrator pattern enforce this as Step 2: VERIFY. This means Claude **cannot** say "done" from within those skills without actually checking the output.
 
 ::: {.callout-warning}
 ## Don't Skip Verification
@@ -479,7 +484,7 @@ Every domain can benefit from these five review lenses:
 | **Code-Theory Alignment** | Does code implement the formula? | R script matches the slide equation? | Simulation parameters match theory? |
 | **Logic Chain** | Does the reasoning flow? | Can a PhD student follow backwards? | Are prerequisites established? |
 
-To customize, open `.claude/agents/domain-reviewer.md` and fill in:
+To customize, open `.cursor/agents/domain-reviewer.md` and fill in:
 
 1. Your domain's common assumption types
 2. Typical derivation patterns to verify
@@ -493,11 +498,11 @@ To customize, open `.claude/agents/domain-reviewer.md` and fill in:
 
 Understanding the configuration layers helps you customize the workflow and debug when things go wrong. Claude Code's power comes from five configuration layers that work together --- think of them as the operating system for your academic project.
 
-## CLAUDE.md --- Your Project's Constitution
+## AGENTS.md --- Your Project's Constitution
 
-`CLAUDE.md` is the single most important file. Claude reads it at the start of every session. But here is the critical insight: **Claude reliably follows about 100--150 custom instructions.** Your system prompt already uses ~50, leaving ~100--150 for your project. CLAUDE.md and always-on rules share this budget.
+`AGENTS.md` is the single most important file. Claude reads it at the start of every session. But here is the critical insight: **Claude reliably follows about 100--150 custom instructions.** Your system prompt already uses ~50, leaving ~100--150 for your project. AGENTS.md and always-on rules share this budget.
 
-This means CLAUDE.md should be a **slim constitution** --- short directives and pointers, not comprehensive documentation. Aim for ~120 lines:
+This means AGENTS.md should be a **slim constitution** --- short directives and pointers, not comprehensive documentation. Aim for ~120 lines:
 
 - **Core principles** --- 4--5 bullets (plan-first, verify-after, quality gates, LEARN tags)
 - **Folder structure** --- where everything lives
@@ -506,7 +511,7 @@ This means CLAUDE.md should be a **slim constitution** --- short directives and 
 - **Current state** --- what's done, what's in progress
 - **Skill quick reference** --- table of available slash commands
 
-Move everything else into `.claude/rules/` files (with path-scoping so they only load when relevant).
+Move everything else into `.cursor/rules/` files (with path-scoping so they only load when relevant).
 
 ```markdown
 # CLAUDE.MD --- My Course Development
@@ -532,17 +537,17 @@ Move everything else into `.claude/rules/` files (with path-scoping so they only
 ::: {.callout-important}
 ## Keep It Lean
 
-CLAUDE.md loads every session. If it exceeds ~150 lines, Claude starts ignoring rules silently. Put detailed standards in path-scoped rules (`.claude/rules/`) instead --- they only load when Claude works on matching files, so they don't compete for attention.
+AGENTS.md loads every session. If it exceeds ~150 lines, Claude starts ignoring rules silently. Put detailed standards in path-scoped rules (`.cursor/rules/`) instead --- they only load when Claude works on matching files, so they don't compete for attention.
 :::
 
 ## Rules --- Domain Knowledge That Auto-Loads {#rules---domain-knowledge-that-auto-loads}
 
-Rules are markdown files in `.claude/rules/` that Claude loads automatically. They encode your project's standards. The key design principle is **path-scoping**: rules with a `paths:` YAML frontmatter only load when Claude works on matching files.
+Rules are markdown files in `.cursor/rules/` that Claude loads automatically. They encode your project's standards. The key design principle is **path-scoping**: rules with a `paths:` YAML frontmatter only load when Claude works on matching files.
 
 **Always-on rules** (no `paths:` frontmatter) load every session. Keep these few and focused:
 
 ```
-.claude/rules/
+.cursor/rules/
 ├── plan-first-workflow.md       # ~83 lines — plan before you build
 ├── orchestrator-protocol.md     # ~42 lines — contractor mode loop
 ├── session-logging.md           # ~23 lines — three logging triggers
@@ -552,7 +557,7 @@ Rules are markdown files in `.claude/rules/` that Claude loads automatically. Th
 **Path-scoped rules** load only when relevant:
 
 ```
-.claude/rules/
+.cursor/rules/
 ├── r-code-conventions.md        # paths: ["**/*.R"] — R standards
 ├── quality-gates.md             # paths: ["*.tex", "*.qmd", "*.R"] — scoring
 ├── verification-protocol.md     # paths: ["*.tex", "*.qmd", "docs/"] — verify before done
@@ -619,7 +624,7 @@ Use constitutional governance **after** you've established 3-7 recurring pattern
 
 ## Skills --- Reusable Slash Commands {#skills---reusable-slash-commands}
 
-Skills are multi-step workflows invoked with `/command`. Each skill lives in `.claude/skills/[name]/SKILL.md`:
+Skills are multi-step workflows invoked with `/command`. Each skill lives in `.cursor/skills/[name]/SKILL.md`:
 
 ```yaml
 ---
@@ -661,7 +666,7 @@ Claude Code ships with built-in skills beyond this template's 28: `/batch` orche
 Agents are the real power of this system. Each agent is an expert in one dimension of quality:
 
 ```
-.claude/agents/
+.cursor/agents/
 +-- proofreader.md        # Grammar, typos, consistency
 +-- slide-auditor.md      # Visual layout, overflow, spacing
 +-- pedagogy-reviewer.md  # Narrative arc, notation clarity, pacing
@@ -768,128 +773,20 @@ tools: ["Read", "Grep", "Glob"]
 
 Use `maxTurns` to prevent review agents from looping indefinitely, and `tools` to enforce read-only behavior for agents that should only produce reports.
 
-## Settings --- Permissions and Hooks {#settings---permissions-and-hooks}
+## Settings --- Permissions (Cursor) {#settings---permissions-and-hooks}
 
-`.claude/settings.json` controls what Claude is allowed to do. Here is a simplified excerpt --- the template includes additional permission entries for git, GitHub CLI, PDF tools, and more:
+This template is **Cursor-first**. There is **no** committed Claude Code `settings.json` for tool permissions.
 
-```json
-{
-  "permissions": {
-    "allow": [
-      "Bash(git status *)",
-      "Bash(xelatex *)",
-      "Bash(Rscript *)",
-      "Bash(quarto render *)",
-      "Bash(./scripts/sync_to_docs.sh *)"
-    ]
-  },
-  "hooks": {
-    "Stop": [
-      {
-        "hooks": [{
-          "type": "command",
-          "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/log-reminder.py",
-          "timeout": 10
-        }]
-      }
-    ]
-  }
-}
-```
+- Use **Cursor Settings** for auto-run, sandboxing, MCP, and agent defaults.
+- Use **Cursor Plan mode** plus on-disk plans under `quality_reports/plans/` ([AGENTS.md](../AGENTS.md)).
+- Optional: [Cursor Hooks](https://docs.cursor.com/) if you want automation similar to legacy Stop/PreCompact hooks.
+- Use the **permission-check** skill for diagnostics.
 
-**Permission modes.** Claude Code has five permission modes that control how much autonomy Claude gets:
-
-| Mode | Internal Name | Behavior | When to Use |
-|------|--------------|----------|-------------|
-| **Normal** | `default` | Asks before risky actions | Day-to-day work --- approve each edit |
-| **Auto-accept edits** | `acceptEdits` | Auto-approves file edits | Trusted batch operations (rename across 20 files) |
-| **Don't ask** | `dontAsk` | Auto-denies tools unless pre-approved in allowlist | Restricted environments where only allowlisted tools run |
-| **Plan** | `plan` | Read-only --- no edits allowed | Exploring code, reviewing before acting |
-| **Bypass** | `bypassPermissions` | Skips all permission prompts | CI/CD pipelines, headless scripts (still blocks `.git/`) |
-
-Set via CLI flag (`claude --permission-mode plan`), the `/config` command, or `permissions.defaultMode` in `settings.json`.
-
-### The Six-Layer Permission Stack
-
-Permission mode is not resolved from a single file. Claude Code honors **six layers**, with later layers overriding earlier ones:
-
-| # | Layer | Location | Key |
-|---|---|---|---|
-| 1 | VSCode user | `~/Library/Application Support/Code/User/settings.json` (macOS), `~/.config/Code/User/settings.json` (Linux), `%APPDATA%/Code/User/settings.json` (Windows) | `claudeCode.initialPermissionMode` |
-| 2 | VSCode workspace | `<repo>/.vscode/settings.json` | `claudeCode.initialPermissionMode` |
-| 3 | CLI user | `~/.claude/settings.json` | `permissions.defaultMode` |
-| 4 | CLI project | `<repo>/.claude/settings.json` | `permissions.defaultMode` |
-| 5 | CLI project-local (gitignored) | `<repo>/.claude/settings.local.json` | `permissions.defaultMode` |
-| 6 | **In-session runtime** | (ephemeral) | toggled via `Shift+Tab` / `/permission-mode` |
-
-**Layer 6 is authoritative** and catches most users off-guard. `initialPermissionMode` only fires at **session start** --- if you (or `Shift+Tab`) change modes mid-session, every file-level layer is ignored until the session ends.
-
-### Troubleshooting: Prompts Fire Despite `bypassPermissions`
-
-This is the single most common source of confusion. Work through the checklist in order:
-
-1. **Look at the status line** at the top of the Claude Code panel. With this repo's `statusLine` configured, it prints `[BYPASS]`, `[PLAN]`, `[AUTO-EDIT]`, or `[PROMPT]` for the four standard modes. Any other mode Claude Code reports (e.g., `dontAsk`) is shown as a bracketed raw name like `[dontAsk]`. If it doesn't say `[BYPASS]`, you have an in-session override --- press `Shift+Tab` to cycle modes until you land on bypass.
-2. **Run `/permission-check`** to see every layer's value, the resolved merged state, and any drift (e.g., project says bypass but project-local says default).
-3. **Check for stale sessions.** If settings changed recently but the session predates the change, it still runs under the old mode. Reload the window (`Cmd+Shift+P` → "Developer: Reload Window") and start a new session.
-4. **Check `deny` lists.** A match in any layer's `deny` blocks the tool regardless of `allow` entries elsewhere.
-5. **VSCode vs CLI split.** If the VSCode layers say bypass but no CLI layer does, a terminal-launched Claude Code will still prompt. Align them.
-
-### The Plan → Bypass Handoff (Recommended Daily Driver)
-
-Plan mode and bypass permissions sound like opposites, but they chain into a single workflow that gives you a **review-before-execute convenience**: you see the approach before any edits happen, then execution runs without per-tool prompts.
-
-::: {.callout-warning}
-## Plan approval is not an enforcement boundary
-
-Approving a plan via `ExitPlanMode` releases the session to your `defaultMode` — typically `bypassPermissions`. Once there, any subsequent tool call (Edit, Write, Bash) executes under the full allowlist in your `settings.json`, not a scope derived from the plan. A mistaken implementation can still edit unrelated files or run destructive shell commands with no second checkpoint.
-
-Treat this flow as a convenience pattern, not a security control. If you need a hard enforcement boundary, keep `defaultMode: "default"` and approve each high-risk tool individually, or run the whole session in `plan` mode and copy actions out manually.
+::: {.callout-note}
+Earlier guide revisions documented Claude Code permission modes and hook JSON verbatim. That material was removed in the Cursor migration; keep this section as the source of truth.
 :::
 
-The flow:
-
-```
-Start session in plan mode  (Shift+Tab at startup, or claude --permission-mode plan)
-     |
-     | Read-only exploration + planning
-     |   Claude can Read, Grep, run Bash readonly, spawn Explore/Plan agents
-     |   Claude CANNOT edit files (except the plan file itself)
-     |
-     v
-Plan drafted, saved to quality_reports/plans/YYYY-MM-DD_description.md
-     |
-     v
-User approves via ExitPlanMode UI
-     |
-     | Claude Code returns the session to defaultMode.
-     | If defaultMode = bypassPermissions, execution now runs
-     | without approval prompts.
-     v
-Orchestrator executes the plan end-to-end --- no prompts.
-```
-
-**Why this is the recommended daily flow:**
-
-- You always see the approach before any edits happen (plan mode is read-only).
-- Once you approve, every downstream action --- edits, bash, multi-file refactors --- runs without interruption.
-- No need to remember to toggle bypass mid-session. The handoff is automatic.
-- Fits cleanly with the plan-first rule enforced by this repo.
-
-**Prerequisite:** your `defaultMode` must be `bypassPermissions` in at least one CLI layer (typically the project or project-local layer). Without that, exiting plan mode returns you to `default` and you're back to per-tool prompts.
-
-::: {.callout-warning}
-## Plans Directory
-
-By default, Claude saves plans to a global directory (`~/.claude/plans/`), not your project. To keep plans with your project (and in git), add this to `.claude/settings.json`:
-
-```json
-{
-  "plansDirectory": "quality_reports/plans"
-}
-```
-:::
-
-The **Stop hook** runs a fast Python script after every response. No LLM call, no latency. It checks whether the session log is current and reminds Claude to update it if not. Behavioral rules like verification and Beamer-Quarto sync are enforced via auto-loaded rules in `.claude/rules/`, which is the right tool for nuanced judgment that Claude can evaluate in-context.
+*(Long Claude Code permission / hook tables removed in the Cursor migration. Use Cursor Settings + `AGENTS.md` + `.cursor/rules` instead.)*
 
 ## Effort Levels --- Cost vs. Thoroughness {#sec-effort}
 
@@ -918,7 +815,7 @@ Effort levels compose with model selection for fine-grained cost control. For ex
 
 ## Memory --- Cross-Session Persistence {#memory---cross-session-persistence}
 
-Claude Code has an auto-memory system at `~/.claude/projects/[project]/memory/MEMORY.md`. This file persists across sessions and is loaded into every conversation.
+Use the repo-root **[MEMORY.md](../MEMORY.md)** for durable `[LEARN:*]` entries (committed). Cursor loads workspace rules and `AGENTS.md`; it does not mirror Claude Code's per-project auto-memory path.
 
 Use it for:
 - Key project facts that never change
@@ -952,17 +849,17 @@ See Pattern 1 in [Workflow Patterns](#sec-patterns) for the full protocol.
 
 Git commits record what changed, but not *why*. Session logs fill this gap. Claude writes to `quality_reports/session_logs/` at three points: right after plan approval, incrementally during implementation (as decisions happen), and at session end. This means the log captures reasoning *as it happens*, before auto-compression can discard it.
 
-Because relying on instructions alone is fragile (Claude forgets during long sessions), a **Stop hook** (`.claude/hooks/log-reminder.py`) fires after every response. It tracks how many responses have passed since the session log was last updated. After a threshold, it blocks Claude from stopping until the log is current. This turns a best practice into an enforced behavior.
+Because relying on instructions alone is fragile (Claude forgets during long sessions), a **Stop hook** (`.cursor/hooks/log-reminder.py`) fires after every response. It tracks how many responses have passed since the session log was last updated. After a threshold, it blocks Claude from stopping until the log is current. This turns a best practice into an enforced behavior.
 
 New sessions can read these logs to understand not just the current state of the project, but the reasoning behind it. See Pattern 1 in [Workflow Patterns](#sec-patterns) for the full protocol.
 
 ### How It All Fits Together
 
-With CLAUDE.md, MEMORY.md, plans, and session logs, the system has four distinct memory layers. Here is what each one does and when it matters:
+With AGENTS.md, MEMORY.md, plans, and session logs, the system has four distinct memory layers. Here is what each one does and when it matters:
 
 | Layer | File | Survives Compression? | Updated When | Purpose |
 |-------|------|----------------------|--------------|---------|
-| Project context | `CLAUDE.md` | Yes (on disk) | Rarely | Project rules, folder structure, commands |
+| Project context | `AGENTS.md` | Yes (on disk) | Rarely | Project rules, folder structure, commands |
 | Corrections | `MEMORY.md` | Yes (on disk) | On `[LEARN]` tag | Prevent repeating past mistakes |
 | Task strategy | `quality_reports/plans/` | Yes (on disk) | Once per task | Plan survives planning-to-implementation handoff |
 | Decision reasoning | `quality_reports/session_logs/` | Yes (on disk) | Incrementally | Record *why* decisions were made |
@@ -972,7 +869,7 @@ The first four layers are your safety net. Anything written to disk survives ind
 
 ### Hooks --- Automated Enforcement {#hooks---automated-enforcement}
 
-The session log reminder above is one example of a broader pattern: using **hooks** to enforce rules that Claude might otherwise forget during long sessions. Rules live in context and can be compressed away. Hooks live in `.claude/settings.json` and fire every time, regardless of context state.
+The session log reminder above described **hooks** in Claude Code. In this Cursor template, prefer **manual checklists** in `AGENTS.md` and optional **Cursor Hooks** if you want similar automation.
 
 The template includes hooks for logging, notifications, and context survival:
 
@@ -1360,11 +1257,11 @@ Phase 1: EVALUATE
   → If YES to any, continue
          ↓
 Phase 2: CHECK EXISTING
-  Search .claude/skills/ for related skills
+  Search .cursor/skills/ for related skills
   → Nothing related? Create new. Overlap? Update existing.
          ↓
 Phase 3: CREATE SKILL
-  Write to .claude/skills/[name]/SKILL.md
+  Write to .cursor/skills/[name]/SKILL.md
   • Problem statement
   • Trigger conditions (exact errors, symptoms)
   • Step-by-step solution
@@ -1399,7 +1296,7 @@ The context monitor suggests `/learn` at 40%, 55%, and 65% context usage. Consid
 | Error + root cause + solution | `/learn` if reusable, `[LEARN]` if not |
 | Package quirk | `/learn` if affects multiple projects |
 
-Skills saved to `.claude/skills/` survive compaction and session boundaries --- if you discover something valuable late in a session, extract it with `/learn` before compaction erases the details.
+Skills saved to `.cursor/skills/` survive compaction and session boundaries --- if you discover something valuable late in a session, extract it with `/learn` before compaction erases the details.
 
 ## Pattern 8: Devil's Advocate {#pattern-8-devils-advocate}
 
@@ -1520,15 +1417,15 @@ Decision point (1-2 hours):
   └── Abandon → Archive with brief explanation
 ```
 
-The **kill switch** is explicit: at any point, you can stop, archive with a one-paragraph explanation, and move on. No guilt, no sunk cost. See `.claude/rules/exploration-folder-protocol.md` and `.claude/rules/exploration-fast-track.md` for the full protocols.
+The **kill switch** is explicit: at any point, you can stop, archive with a one-paragraph explanation, and move on. No guilt, no sunk cost. See `.cursor/rules/exploration-folder-protocol.md` and `.cursor/rules/exploration-fast-track.md` for the full protocols.
 
 #### Simplified Orchestrator for Research
 
-The full orchestrator (Pattern 2) is designed for course materials with multi-agent review loops. For research projects, the **simple variant** strips this down to: implement → verify → score → done. No multi-round reviews, no parallel agent spawning. This lives in its own path-scoped rule (`.claude/rules/orchestrator-research.md`) that loads only when working on R scripts or explorations.
+The full orchestrator (Pattern 2) is designed for course materials with multi-agent review loops. For research projects, the **simple variant** strips this down to: implement → verify → score → done. No multi-round reviews, no parallel agent spawning. This lives in its own path-scoped rule (`.cursor/rules/orchestrator-research.md`) that loads only when working on R scripts or explorations.
 
 #### Merge-Only Quality Reporting
 
-In research projects, commits are frequent and incremental. Generating a quality report for each commit creates noise. Instead, quality reports are generated **only at merge time** --- a permanent snapshot of what was merged and why. Session logs capture the ongoing reasoning. See `.claude/rules/session-logging.md`.
+In research projects, commits are frequent and incremental. Generating a quality report for each commit creates noise. Instead, quality reports are generated **only at merge time** --- a permanent snapshot of what was merged and why. Session logs capture the ongoing reasoning. See `.cursor/rules/session-logging.md`.
 
 ### Pattern 11: Research Skills {#pattern-11-research-skills}
 
@@ -1791,7 +1688,7 @@ The most original contribution of this framework --- applying marginal analysis 
 
 #### How Existing Agents Support This
 
-The `/slide-excellence` skill already invokes the pedagogy-reviewer and slide-auditor, which enforce many of these principles automatically. To enforce *all* of them --- including title-as-assertion and MB/MC smoothness --- customize the **domain-reviewer** agent (`.claude/agents/domain-reviewer.md`) with rhetoric-of-decks lenses. The orchestrator will then apply them during every review cycle without manual invocation.
+The `/slide-excellence` skill already invokes the pedagogy-reviewer and slide-auditor, which enforce many of these principles automatically. To enforce *all* of them --- including title-as-assertion and MB/MC smoothness --- customize the **domain-reviewer** agent (`.cursor/agents/domain-reviewer.md`) with rhetoric-of-decks lenses. The orchestrator will then apply them during every review cycle without manual invocation.
 
 ::: {.callout-note collapse="true"}
 ## The Full Framework
@@ -1992,7 +1889,7 @@ As of March 2026, **15+ research groups** across multiple disciplines have forke
 - **Energy** --- Nepal and global energy economics, PV module reliability
 - **Teaching** --- ECN 152 course development, Econ 730 causal panel data
 
-Each adaptation follows the same pattern: fork the template, fill in `CLAUDE.md` placeholders, customize the domain reviewer, and add field-specific skills. The infrastructure (orchestrator, hooks, quality gates) transfers without modification.
+Each adaptation follows the same pattern: fork the template, fill in `AGENTS.md` placeholders, customize the domain reviewer, and add field-specific skills. The infrastructure (orchestrator, hooks, quality gates) transfers without modification.
 
 ---
 
@@ -2000,7 +1897,7 @@ Each adaptation follows the same pattern: fork the template, fill in `CLAUDE.md`
 
 ## Step 1: Build Your Knowledge Base
 
-The knowledge base (`.claude/rules/knowledge-base-template.md`) is the most domain-specific component — it's a [path-scoped rule](#rules---domain-knowledge-that-auto-loads) that loads automatically when Claude works on your content files. It provides skeleton tables for notation conventions, lecture progression, applications, design principles, anti-patterns, and R code pitfalls. Fill them in as you develop your project --- you don't need everything upfront.
+The knowledge base (`.cursor/rules/knowledge-base-template.md`) is the most domain-specific component — it's a [path-scoped rule](#rules---domain-knowledge-that-auto-loads) that loads automatically when Claude works on your content files. It provides skeleton tables for notation conventions, lecture progression, applications, design principles, anti-patterns, and R code pitfalls. Fill them in as you develop your project --- you don't need everything upfront.
 
 ### Notation Registry
 
@@ -2030,7 +1927,7 @@ The knowledge base (`.claude/rules/knowledge-base-template.md`) is the most doma
 
 ## Step 2: Create Your Domain Reviewer
 
-Copy `.claude/agents/domain-reviewer.md` and customize the [5-lens framework](#sec-domain-reviewer) for your field. The template provides the structure; you fill in domain-specific checks.
+Copy `.cursor/agents/domain-reviewer.md` and customize the [5-lens framework](#sec-domain-reviewer) for your field. The template provides the structure; you fill in domain-specific checks.
 
 ## Step 3: Adapt Your Theme
 
@@ -2062,7 +1959,7 @@ Create a skill when:
 
 ### Skill Structure
 
-Each skill is a directory in `.claude/skills/` with a `SKILL.md` file:
+Each skill is a directory in `.cursor/skills/` with a `SKILL.md` file:
 
 ```markdown
 ---
@@ -2100,7 +1997,7 @@ The YAML frontmatter controls how your skill behaves. Here are all available fie
 | `allowed-tools` | Restrict which tools the skill can use | `["Read", "Bash", "Glob"]` |
 | `effort` | Override reasoning effort level | `high` |
 | `context` | Set to `fork` to run in an isolated subagent | `fork` |
-| `agent` | Link to an agent definition in `.claude/agents/` | `proofreader` |
+| `agent` | Link to an agent definition in `.cursor/agents/` | `proofreader` |
 | `hooks` | Skill-specific hooks (same syntax as settings.json) | `{PreToolUse: [...]}` |
 | `model` | Force a specific model | `haiku` |
 | `disable-model-invocation` | Prevent Claude from auto-triggering | `true` |
@@ -2230,8 +2127,8 @@ Cross-references in-text citations against bibliography entries. Identifies miss
 
 1. **Copy the template:**
    ```bash
-   mkdir -p .claude/skills/your-skill-name
-   cp templates/skill-template.md .claude/skills/your-skill-name/SKILL.md
+   mkdir -p .cursor/skills/your-skill-name
+   cp templates/skill-template.md .cursor/skills/your-skill-name/SKILL.md
    ```
 
 2. **Customize for your domain:**
@@ -2261,20 +2158,20 @@ This is the `/learn` lifecycle in action: discover a repeating workflow → extr
 
 ## Tips from 6+ Sessions of Iteration
 
-1. **Keep CLAUDE.md under 150 lines.** Claude follows ~150 instructions reliably. A 400-line CLAUDE.md means rules get silently ignored. Use path-scoped rules for detailed standards.
+1. **Keep AGENTS.md under 150 lines.** Claude follows ~150 instructions reliably. A 400-line AGENTS.md means rules get silently ignored. Use path-scoped rules for detailed standards.
 2. **Add rules incrementally.** Don't try to write all rules upfront. Add them when you discover patterns. Use `paths:` frontmatter so they only load when relevant.
 3. **Use the [LEARN] format.** Every correction gets tagged and persisted in MEMORY.md. This prevents repeating mistakes across sessions.
 4. **Trust the adversarial pattern.** The critic-fixer loop catches things you won't. Let it run.
 5. **Verify everything.** The verification rule exists for a reason. Never skip compilation or rendering checks.
 6. **Session logs matter.** Document design decisions, not just what changed. Future-you will thank present-you.
 7. **Devil's Advocate early.** Challenge slide structure before you've built 50 slides on a shaky foundation.
-8. **Progressive disclosure.** Start with CLAUDE.md + 2--3 rules. Add more as your workflow matures. Newcomers should not face 24 rules on day one.
-9. **Use `CLAUDE.local.md` for personal overrides.** This file is automatically gitignored and loaded alongside `CLAUDE.md`. Put machine-specific paths, personal preferences, and local tool versions here --- they won't pollute the shared repo.
+8. **Progressive disclosure.** Start with AGENTS.md + 2--3 rule bundles. Add more as your workflow matures. Newcomers should not face every `.mdc` on day one.
+9. **Use `CLAUDE.local.md` for personal overrides.** This file is automatically gitignored and loaded alongside `AGENTS.md`. Put machine-specific paths, personal preferences, and local tool versions here --- they won't pollute the shared repo.
 
 ::: {.callout-note collapse="true"}
 ## Extending with MCP Servers
 
-For capabilities beyond file editing and shell commands --- web search during literature review, database queries for replication, or reference manager integration (Zotero, Mendeley) --- Claude Code supports [MCP servers](https://modelcontextprotocol.io). Configure them in `.claude/settings.json` under `"mcpServers"`. Start with skills and agents first; add MCP when you need external integrations.
+For capabilities beyond file editing and shell commands --- web search during literature review, database queries for replication, or reference manager integration (Zotero, Mendeley) --- configure [MCP servers](https://modelcontextprotocol.io) in **Cursor Settings** (per user or per workspace). Start with skills and agents first; add MCP when you need external integrations.
 
 ## Extending with Plugins
 
@@ -2289,50 +2186,50 @@ Claude Code supports **plugins** --- bundled collections of skills, agents, hook
 
 | Agent | File | Purpose |
 |-------|------|---------|
-| Proofreader | `.claude/agents/proofreader.md` | Grammar, typos, consistency |
-| Slide Auditor | `.claude/agents/slide-auditor.md` | Visual layout, overflow, spacing |
-| Pedagogy Reviewer | `.claude/agents/pedagogy-reviewer.md` | Narrative arc, notation clarity |
-| R Reviewer | `.claude/agents/r-reviewer.md` | R code quality, reproducibility |
-| TikZ Reviewer | `.claude/agents/tikz-reviewer.md` | Diagram visual quality |
-| Beamer Translator | `.claude/agents/beamer-translator.md` | LaTeX to Quarto translation |
-| Quarto Critic | `.claude/agents/quarto-critic.md` | Adversarial Quarto QA |
-| Quarto Fixer | `.claude/agents/quarto-fixer.md` | Applies critic's fixes |
-| Verifier | `.claude/agents/verifier.md` | Task completion verification |
-| Domain Reviewer | `.claude/agents/domain-reviewer.md` | Your domain-specific review |
-| Claim Verifier | `.claude/agents/claim-verifier.md` | Chain-of-Verification (fresh-context) fact-checker (v1.7.0) |
+| Proofreader | `.cursor/agents/proofreader.md` | Grammar, typos, consistency |
+| Slide Auditor | `.cursor/agents/slide-auditor.md` | Visual layout, overflow, spacing |
+| Pedagogy Reviewer | `.cursor/agents/pedagogy-reviewer.md` | Narrative arc, notation clarity |
+| R Reviewer | `.cursor/agents/r-reviewer.md` | R code quality, reproducibility |
+| TikZ Reviewer | `.cursor/agents/tikz-reviewer.md` | Diagram visual quality |
+| Beamer Translator | `.cursor/agents/beamer-translator.md` | LaTeX to Quarto translation |
+| Quarto Critic | `.cursor/agents/quarto-critic.md` | Adversarial Quarto QA |
+| Quarto Fixer | `.cursor/agents/quarto-fixer.md` | Applies critic's fixes |
+| Verifier | `.cursor/agents/verifier.md` | Task completion verification |
+| Domain Reviewer | `.cursor/agents/domain-reviewer.md` | Your domain-specific review |
+| Claim Verifier | `.cursor/agents/claim-verifier.md` | Chain-of-Verification (fresh-context) fact-checker (v1.7.0) |
 
 ## All Skills
 
 | Skill | Directory | Purpose |
 |-------|-----------|---------|
-| `/compile-latex` | `.claude/skills/compile-latex/` | XeLaTeX 3-pass compilation |
-| `/deploy` | `.claude/skills/deploy/` | Quarto render + GitHub Pages sync |
-| `/extract-tikz` | `.claude/skills/extract-tikz/` | TikZ to SVG conversion |
-| `/new-diagram` | `.claude/skills/new-diagram/` | Scaffold a TikZ diagram from the gallery |
-| `/proofread` | `.claude/skills/proofread/` | Run proofreading agent |
-| `/visual-audit` | `.claude/skills/visual-audit/` | Run layout audit agent |
-| `/pedagogy-review` | `.claude/skills/pedagogy-review/` | Run pedagogy review agent |
-| `/review-r` | `.claude/skills/review-r/` | Run R code review agent |
-| `/qa-quarto` | `.claude/skills/qa-quarto/` | Critic-fixer adversarial loop |
-| `/slide-excellence` | `.claude/skills/slide-excellence/` | Combined multi-agent review |
-| `/translate-to-quarto` | `.claude/skills/translate-to-quarto/` | Beamer to Quarto translation |
-| `/validate-bib` | `.claude/skills/validate-bib/` | Bibliography validation |
-| `/devils-advocate` | `.claude/skills/devils-advocate/` | Design challenge questions |
-| `/create-lecture` | `.claude/skills/create-lecture/` | Full lecture creation |
-| `/commit` | `.claude/skills/commit/` | Stage, commit, PR, and merge |
-| `/lit-review` | `.claude/skills/lit-review/` | Literature search and synthesis |
-| `/research-ideation` | `.claude/skills/research-ideation/` | Research questions and strategies |
-| `/interview-me` | `.claude/skills/interview-me/` | Interactive research interview |
-| `/review-paper` | `.claude/skills/review-paper/` | Manuscript review |
-| `/respond-to-referees` | `.claude/skills/respond-to-referees/` | R&R cross-reference and response draft |
-| `/data-analysis` | `.claude/skills/data-analysis/` | End-to-end R analysis |
-| `/audit-reproducibility` | `.claude/skills/audit-reproducibility/` | Enforce replication tolerance thresholds on paper ↔ code |
-| `/learn` | `.claude/skills/learn/` | Extract discoveries into persistent skills |
-| `/context-status` | `.claude/skills/context-status/` | Show session health and context usage |
-| `/deep-audit` | `.claude/skills/deep-audit/` | Repository-wide consistency audit |
-| `/seven-pass-review` | `.claude/skills/seven-pass-review/` | Seven-pass adversarial manuscript review (parallel forked subagents) |
-| `/permission-check` | `.claude/skills/permission-check/` | Diagnose permission layers (6-tier stack) |
-| `/verify-claims` | `.claude/skills/verify-claims/` | Chain-of-Verification fact-check on any draft (v1.7.0) |
+| `/compile-latex` | `.cursor/skills/compile-latex/` | XeLaTeX 3-pass compilation |
+| `/deploy` | `.cursor/skills/deploy/` | Quarto render + GitHub Pages sync |
+| `/extract-tikz` | `.cursor/skills/extract-tikz/` | TikZ to SVG conversion |
+| `/new-diagram` | `.cursor/skills/new-diagram/` | Scaffold a TikZ diagram from the gallery |
+| `/proofread` | `.cursor/skills/proofread/` | Run proofreading agent |
+| `/visual-audit` | `.cursor/skills/visual-audit/` | Run layout audit agent |
+| `/pedagogy-review` | `.cursor/skills/pedagogy-review/` | Run pedagogy review agent |
+| `/review-r` | `.cursor/skills/review-r/` | Run R code review agent |
+| `/qa-quarto` | `.cursor/skills/qa-quarto/` | Critic-fixer adversarial loop |
+| `/slide-excellence` | `.cursor/skills/slide-excellence/` | Combined multi-agent review |
+| `/translate-to-quarto` | `.cursor/skills/translate-to-quarto/` | Beamer to Quarto translation |
+| `/validate-bib` | `.cursor/skills/validate-bib/` | Bibliography validation |
+| `/devils-advocate` | `.cursor/skills/devils-advocate/` | Design challenge questions |
+| `/create-lecture` | `.cursor/skills/create-lecture/` | Full lecture creation |
+| `/commit` | `.cursor/skills/commit/` | Stage, commit, PR, and merge |
+| `/lit-review` | `.cursor/skills/lit-review/` | Literature search and synthesis |
+| `/research-ideation` | `.cursor/skills/research-ideation/` | Research questions and strategies |
+| `/interview-me` | `.cursor/skills/interview-me/` | Interactive research interview |
+| `/review-paper` | `.cursor/skills/review-paper/` | Manuscript review |
+| `/respond-to-referees` | `.cursor/skills/respond-to-referees/` | R&R cross-reference and response draft |
+| `/data-analysis` | `.cursor/skills/data-analysis/` | End-to-end R analysis |
+| `/audit-reproducibility` | `.cursor/skills/audit-reproducibility/` | Enforce replication tolerance thresholds on paper ↔ code |
+| `/learn` | `.cursor/skills/learn/` | Extract discoveries into persistent skills |
+| `/context-status` | `.cursor/skills/context-status/` | Show session health and context usage |
+| `/deep-audit` | `.cursor/skills/deep-audit/` | Repository-wide consistency audit |
+| `/seven-pass-review` | `.cursor/skills/seven-pass-review/` | Seven-pass adversarial manuscript review (parallel forked subagents) |
+| `/permission-check` | `.cursor/skills/permission-check/` | Diagnose permission layers (6-tier stack) |
+| `/verify-claims` | `.cursor/skills/verify-claims/` | Chain-of-Verification fact-check on any draft (v1.7.0) |
 
 ## All Rules
 
@@ -2374,12 +2271,12 @@ Claude Code supports **plugins** --- bundled collections of skills, agents, hook
 
 | Hook | Type | Configuration |
 |------|------|--------------|
-| Session log reminder | Stop (command) | `.claude/hooks/log-reminder.py` |
-| Desktop notification | Notification (command) | `.claude/hooks/notify.sh` |
-| Context state capture | PreCompact (command) | `.claude/hooks/pre-compact.py` |
-| Context restoration | SessionStart[compact\|resume] (command) | `.claude/hooks/post-compact-restore.py` |
-| Context monitor | PostToolUse[Bash\|Task] (command) | `.claude/hooks/context-monitor.py` |
-| Verification reminder | PostToolUse[Write\|Edit] (command) | `.claude/hooks/verify-reminder.py` |
+| Session log reminder | Stop (command) | `.cursor/hooks/log-reminder.py` |
+| Desktop notification | Notification (command) | `.cursor/hooks/notify.sh` |
+| Context state capture | PreCompact (command) | `.cursor/hooks/pre-compact.py` |
+| Context restoration | SessionStart[compact\|resume] (command) | `.cursor/hooks/post-compact-restore.py` |
+| Context monitor | PostToolUse[Bash\|Task] (command) | `.cursor/hooks/context-monitor.py` |
+| Verification reminder | PostToolUse[Write\|Edit] (command) | `.cursor/hooks/verify-reminder.py` |
 
 **Additional hook events** available in Claude Code (not used in this template but available for custom hooks):
 
@@ -2422,18 +2319,18 @@ Claude Code supports **plugins** --- bundled collections of skills, agents, hook
 **Symptom:** No context warnings, no verification reminders.
 
 **Fix:**
-1. Check hooks are configured: `cat .claude/settings.json | grep hooks`
+1. Check optional Cursor Hooks in your Cursor configuration (this repo ships **0** committed hook scripts).
 2. Ensure Python 3 is available: `which python3`
-3. Check hook file permissions: `ls -la .claude/hooks/`
+3. Check hook file permissions: `ls -la .cursor/hooks/`
 
 ### Claude Ignores Rules
 
-**Symptom:** Claude doesn't follow conventions in `.claude/rules/`.
+**Symptom:** Claude doesn't follow conventions in `.cursor/rules/`.
 
 **Fix:**
 1. Rules use `paths:` frontmatter — check the path matches your files
 2. Too many rules? Claude follows ~150 instructions reliably. Consolidate.
-3. Try: *"Read `.claude/rules/[rule].md` and follow it for this task"*
+3. Try: *"Read `.cursor/rules/[rule].md` and follow it for this task"*
 
 ### Context Lost After Compaction
 
@@ -2464,18 +2361,9 @@ Claude Code supports **plugins** --- bundled collections of skills, agents, hook
 
 ### Plans Saved to Wrong Directory
 
-**Symptom:** Plans save to `~/.claude/plans/` instead of your project directory. Can't track plans in git.
+**Symptom:** You cannot find the plan file after a long chat.
 
-**Fix:**
-Add to `.claude/settings.json`:
-
-```json
-{
-  "plansDirectory": "quality_reports/plans"
-}
-```
-
-This tells Claude Code to save plans inside your project where they can be version-controlled.
+**Fix:** Always save plans under `quality_reports/plans/` in this repo. Cursor does not use Claude Code's global `plansDirectory` setting.
 
 ---
 
@@ -2485,7 +2373,8 @@ This guide builds on the work of many. We are grateful to these projects and the
 
 **Core Infrastructure:**
 
-- [Claude Code](https://code.claude.com/docs/en/overview) by Anthropic --- the CLI tool, VS Code extension, and Desktop app that makes all of this possible
+- [Cursor](https://cursor.com) --- primary editor assumed by this template (project rules, agent chat, terminal integration).
+- [Claude Code](https://code.claude.com/docs/en/overview) by Anthropic --- optional sibling workflow (CLI / VS Code extension) many patterns were first exercised against; upstream docs remain a useful reference.
 
 **Research Workflows:**
 
