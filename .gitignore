@@ -1,5 +1,5 @@
 # ==============================================================================
-# .gitignore for Academic Claude Code Projects
+# .gitignore for Academic Cursor / AI-assisted projects
 # ==============================================================================
 
 # LaTeX build artifacts
@@ -36,9 +36,9 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Claude Code local files (not shared across machines)
-.claude/settings.local.json
-.claude/state/
+# Optional local-only Cursor / editor files (do not commit secrets)
+.cursor/settings.local.json
+.cursor/state/
 CLAUDE.local.md
 
 # IDE

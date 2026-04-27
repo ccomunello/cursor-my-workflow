@@ -1,0 +1,457 @@
+---
+description: R scripts, replication, cross-artifact review, content invariants, research orchestration.
+alwaysApply: false
+globs:
+  - "scripts/R/**/*.R"
+  - "explorations/**"
+---
+
+<!-- merged from r-code-conventions.md -->
+
+---
+paths:
+  - "**/*.R"
+  - "Figures/**/*.R"
+  - "scripts/**/*.R"
+---
+
+# R Code Standards
+
+**Standard:** Senior Principal Data Engineer + PhD researcher quality
+
+---
+
+## 1. Reproducibility
+
+- `set.seed()` called ONCE at top (YYYYMMDD format)
+- All packages loaded at top via `library()` (not `require()`)
+- All paths relative to repository root
+- `dir.create(..., recursive = TRUE)` for output directories
+
+## 2. Function Design
+
+- `snake_case` naming, verb-noun pattern
+- Roxygen-style documentation
+- Default parameters, no magic numbers
+- Named return values (lists or tibbles)
+
+## 3. Domain Correctness
+
+<!-- Customize for your field's known pitfalls -->
+- Verify estimator implementations match slide formulas
+- Check known package bugs (document below in Common Pitfalls)
+
+## 4. Visual Identity
+
+```r
+# --- Your institutional palette ---
+primary_blue  <- "#012169"
+primary_gold  <- "#f2a900"
+accent_gray   <- "#525252"
+positive_green <- "#15803d"
+negative_red  <- "#b91c1c"
+```
+
+### Custom Theme
+```r
+theme_custom <- function(base_size = 14) {
+  theme_minimal(base_size = base_size) +
+    theme(
+      plot.title = element_text(face = "bold", color = primary_blue),
+      legend.position = "bottom"
+    )
+}
+```
+
+### Figure Dimensions for Beamer
+```r
+ggsave(filepath, width = 12, height = 5, bg = "transparent")
+```
+
+## 5. RDS Data Pattern
+
+**Heavy computations saved as RDS; slide rendering loads pre-computed data.**
+
+```r
+saveRDS(result, file.path(out_dir, "descriptive_name.rds"))
+```
+
+## 6. Common Pitfalls
+
+<!-- Add your field-specific pitfalls here -->
+| Pitfall | Impact | Prevention |
+|---------|--------|------------|
+| Missing `bg = "transparent"` | White boxes on slides | Always include in ggsave() |
+| Hardcoded paths | Breaks on other machines | Use relative paths |
+
+## 7. Line Length & Mathematical Exceptions
+
+**Standard:** Keep lines <= 100 characters.
+
+**Exception: Mathematical Formulas** -- lines may exceed 100 chars **if and only if:**
+
+1. Breaking the line would harm readability of the math (influence functions, matrix ops, finite-difference approximations, formula implementations matching paper equations)
+2. An inline comment explains the mathematical operation:
+   ```r
+   # Sieve projection: inner product of residuals onto basis functions P_k
+   alpha_k <- sum(r_i * basis[, k]) / sum(basis[, k]^2)
+   ```
+3. The line is in a numerically intensive section (simulation loops, estimation routines, inference calculations)
+
+**Quality Gate Impact:**
+- Long lines in non-mathematical code: minor penalty (-1 to -2 per line)
+- Long lines in documented mathematical sections: no penalty
+
+## 8. Numerical Discipline
+
+See [`r-reviewer.md`](../agents/r-reviewer.md) Category 11 ("Numerical Discipline") for the full checklist. Headline rules:
+
+- **No float equality.** Never use `==` on doubles. Use `all.equal()` or `abs(a - b) < tol`.
+- **CDF clamping** to an OPEN interval. Exact 0 or 1 passed to `qnorm()` / `pbinom()` etc. produces `±Inf`. Project-wide epsilon:
+
+  ```r
+  eps <- 1e-12
+  p <- pmin(1 - eps, pmax(eps, p))   # now safe for qnorm(p)
+  ```
+
+- **Integer literals for counts.** `nrow <- 1000L` (not `1000`), `for (i in 1L:nL)` — avoids silent promotion.
+- **Pre-allocate vectors** before loops (`numeric(n)`, `vector("list", n)`), never grow with `c()`.
+- **Deterministic bootstrap seeding.** Set seed before the bootstrap, and if the bootstrap is nested, set per-replicate seeds as `seed_base + b`.
+- **Explicit `na.rm = TRUE/FALSE`.** Never rely on defaults for `mean()`, `sd()`, `sum()` on data with potential NAs.
+- **No `T` / `F`.** They're variables, not constants — write `TRUE` / `FALSE`.
+
+## 9. Code Quality Checklist
+
+```
+[ ] Packages at top via library()
+[ ] set.seed() once at top (YYYYMMDD)
+[ ] All paths relative
+[ ] Functions documented (Roxygen)
+[ ] Figures: transparent bg, explicit dimensions
+[ ] RDS: every computed object saved
+[ ] Comments explain WHY not WHAT
+[ ] Numerical discipline: no float ==, CDF clamping with eps, pre-allocated vectors
+```
+
+
+---
+
+<!-- merged from orchestrator-research.md -->
+
+---
+paths:
+  - "scripts/**/*.R"
+  - "explorations/**"
+  - "Figures/**/*.R"
+---
+
+# Research Project Orchestrator (Simplified)
+
+**For R scripts, simulations, and data analysis** -- use this simplified loop instead of the full multi-agent orchestrator.
+
+## The Simple Loop
+
+```
+Plan approved → orchestrator activates
+  │
+  Step 1: IMPLEMENT — Execute plan steps
+  │
+  Step 2: VERIFY — Run code, check outputs
+  │         R scripts: Rscript runs without error
+  │         Simulations: set.seed reproducibility
+  │         Plots: PDF/PNG created, correct format
+  │         If verification fails → fix → re-verify
+  │
+  Step 3: SCORE — Apply quality-gates rubric
+  │
+  └── Score >= 80?
+        YES → Done (commit when user signals)
+        NO  → Fix blocking issues, re-verify, re-score
+```
+
+**No 5-round loops. No multi-agent reviews. Just: write, test, done.**
+
+## Verification Checklist
+
+- [ ] Script runs without errors
+- [ ] All packages loaded at top
+- [ ] No hardcoded absolute paths
+- [ ] `set.seed()` once at top if stochastic
+- [ ] Output files created at expected paths
+- [ ] Tolerance checks pass (if applicable)
+- [ ] Quality score >= 80
+
+
+---
+
+<!-- merged from replication-protocol.md -->
+
+---
+paths:
+  - "scripts/**/*.R"
+  - "Figures/**/*.R"
+---
+
+# Replication-First Protocol
+
+**Core principle:** Replicate original results to the dot BEFORE extending.
+
+---
+
+## Phase 1: Inventory & Baseline
+
+Before writing any R code:
+
+- [ ] Read the paper's replication README
+- [ ] Inventory replication package: language, data files, scripts, outputs
+- [ ] Record gold standard numbers from the paper:
+
+```markdown
+## Replication Targets: [Paper Author (Year)]
+
+| Target | Table/Figure | Value | SE/CI | Notes |
+|--------|-------------|-------|-------|-------|
+| Main ATT | Table 2, Col 3 | -1.632 | (0.584) | Primary specification |
+```
+
+- [ ] Store targets in `quality_reports/LectureNN_replication_targets.md` or as RDS
+
+---
+
+## Phase 2: Translate & Execute
+
+- [ ] Follow `r-code-conventions.md` for all R coding standards
+- [ ] Translate line-by-line initially -- don't "improve" during replication
+- [ ] Match original specification exactly (covariates, sample, clustering, SE computation)
+- [ ] Save all intermediate results as RDS
+
+### Stata to R Translation Pitfalls
+
+<!-- Customize: Add pitfalls specific to your field -->
+
+| Stata | R | Trap |
+|-------|---|------|
+| `reg y x, cluster(id)` | `feols(y ~ x, cluster = ~id)` | Stata clusters df-adjust differently from some R packages |
+| `areg y x, absorb(id)` | `feols(y ~ x \| id)` | Check demeaning method matches |
+| `probit` for PS | `glm(family=binomial(link="probit"))` | R default logit != Stata default in some commands |
+| `bootstrap, reps(999)` | Depends on method | Match seed, reps, and bootstrap type exactly |
+
+---
+
+## Phase 3: Verify Match
+
+### Tolerance Thresholds
+
+| Type | Tolerance | Rationale |
+|------|-----------|-----------|
+| Integers (N, counts) | Exact match | No reason for any difference |
+| Point estimates | < 0.01 | Rounding in paper display |
+| Standard errors | < 0.05 | Bootstrap/clustering variation |
+| P-values | Same significance level | Exact p may differ slightly |
+| Percentages | < 0.1pp | Display rounding |
+
+### If Mismatch
+
+**Do NOT proceed to extensions.** Isolate which step introduces the difference, check common causes (sample size, SE computation, default options, variable definitions), and document the investigation even if unresolved.
+
+### Replication Report
+
+Save to `quality_reports/LectureNN_replication_report.md`:
+
+```markdown
+# Replication Report: [Paper Author (Year)]
+**Date:** [YYYY-MM-DD]
+**Original language:** [Stata/R/etc.]
+**R translation:** [script path]
+
+## Summary
+- **Targets checked / Passed / Failed:** N / M / K
+- **Overall:** [REPLICATED / PARTIAL / FAILED]
+
+## Results Comparison
+
+| Target | Paper | Ours | Diff | Status |
+|--------|-------|------|------|--------|
+
+## Discrepancies (if any)
+- **Target:** X | **Investigation:** ... | **Resolution:** ...
+
+## Environment
+- R version, key packages (with versions), data source
+```
+
+---
+
+## Phase 4: Only Then Extend
+
+After replication is verified (all targets PASS):
+
+- [ ] Commit replication script: "Replicate [Paper] Table X -- all targets match"
+- [ ] Now extend with course-specific modifications (different estimators, new figures, etc.)
+- [ ] Each extension builds on the verified baseline
+
+---
+
+## Enforcement
+
+This rule is enforced by the [`/audit-reproducibility`](../skills/audit-reproducibility/SKILL.md) skill. It parses numeric claims from a manuscript, locates matching values in `scripts/R/_outputs/` (or the user-specified outputs directory), and compares against the tolerance thresholds above. Run it:
+
+- **Before submission** — `/audit-reproducibility path/to/manuscript.tex`
+- **Before releasing a replication package** — same invocation; aim for zero FAILs.
+- **As a pre-commit gate** — wire into `/commit` when the diff touches both manuscript and analysis files.
+
+The skill exits 1 on any tolerance violation, so it integrates cleanly with quality gates.
+
+
+---
+
+<!-- merged from cross-artifact-review.md -->
+
+---
+description: Paper ↔ code cross-artifact review — when /review-paper runs, auto-invoke /review-r on referenced scripts and /audit-reproducibility on the pair. Surface cross-artifact findings alongside the paper review.
+globs: ["master_supporting_docs/**/*.tex", "master_supporting_docs/**/*.qmd", "Slides/**/*.tex", "*.tex", "*.qmd"]
+alwaysApply: false
+---
+
+# Cross-Artifact Review Protocol
+
+A paper is not an island. Its claims depend on the code that produced them. Reviewing the paper without reviewing the code is reviewing half the artifact.
+
+## The Dependency Graph
+
+```
+manuscript.tex ──cites──> Table 2
+Table 2        ──from──> scripts/R/_outputs/results.rds
+results.rds    ──by──> scripts/R/03_analyze.R
+03_analyze.R   ──uses──> scripts/R/_outputs/clean.rds
+clean.rds      ──by──> scripts/R/02_clean.R
+02_clean.R     ──reads──> data/raw.csv
+```
+
+A bug in `02_clean.R` invalidates Table 2. Reviewing `manuscript.tex` without touching the code misses this class of error entirely.
+
+## When to apply
+
+Applies when `/review-paper` runs on a manuscript that references analysis scripts. Detection is **pattern-based** — if the manuscript has none of the signals below, no cross-artifact work happens (and `--no-cross-artifact` is a no-op). To force invocation on a paper without these detection signals, point `/review-paper` at a manuscript that `\input{}`s the script outputs, or invoke `/review-r` and `/audit-reproducibility` directly alongside `/review-paper`.
+
+Detection signals:
+
+- `\input{scripts/R/...}` or `\input{tables/...}`
+- `%% source: scripts/R/03_analyze.R` comments
+- Numeric claims in text (ATT, coefficients, N, p-values) **combined with** a sibling `scripts/R/` / `scripts/stata/` / `scripts/python/` directory
+- Table labels in the paper that match filenames under `scripts/*/\_outputs/`
+
+Detection is intentionally conservative — a theory paper with no code should not trigger the protocol, even if it lives in a repo that has scripts for other work.
+
+## The protocol
+
+When `/review-paper` detects any of the above:
+
+### 1. Identify referenced scripts
+
+Scan the manuscript for:
+
+- `\input{path}` commands (tables, figures pulled from files)
+- Line comments `%% from: scripts/...`
+- Table labels that match filenames in `scripts/R/_outputs/` (e.g., `Table:main_ATT` ↔ `results_main.rds`)
+
+Build a list of scripts that produced content in this paper.
+
+### 2. Auto-invoke `/review-r`
+
+For each identified R script, launch `/review-r` in a forked subagent (`context: fork`). Save reports to `quality_reports/cross_artifact_[paper]/review_r_[script].md`.
+
+### 3. Auto-invoke `/audit-reproducibility`
+
+Run `/audit-reproducibility $manuscript scripts/R/_outputs/` once. Save to `quality_reports/cross_artifact_[paper]/reproducibility.md`.
+
+### 4. Surface cross-artifact findings
+
+In the paper review report, add a new section:
+
+```markdown
+## Cross-Artifact Findings
+
+**Scripts reviewed:** N (see `quality_reports/cross_artifact_[paper]/`)
+**Reproducibility:** PASS / FAIL — k of m claims within tolerance
+**Code quality (merged from /review-r reports):** C critical, M major, L minor
+
+### Critical cross-artifact issues (paper + code together)
+| Paper claim | Code location | Issue |
+|---|---|---|
+
+### Code-only issues (won't block paper, but file a follow-up)
+…
+
+### Paper-only issues (code is clean)
+[Rest of the paper review goes here]
+```
+
+### 5. Exit behavior
+
+- Any CRITICAL from `/audit-reproducibility` (FAIL on tolerance) → escalate to CRITICAL in paper review.
+- Code CRITICAL bugs that affect paper claims → escalate in paper review.
+- Code CRITICAL bugs unrelated to paper claims → file as separate action item.
+
+## Opt-out
+
+- `/review-paper --no-cross-artifact` skips the dependency graph. Useful for theory papers, comments, or preprints without code.
+
+## Cross-references
+
+- `.cursor/skills/review-paper/SKILL.md` — the orchestrator.
+- `.cursor/skills/review-r/SKILL.md` — code reviewer.
+- `.cursor/skills/audit-reproducibility/SKILL.md` — numeric claims verifier.
+- `.cursor/rules/replication-protocol.md` — tolerance contract.
+
+## What this rule does NOT require
+
+- Running R / Stata / Python (that's `/audit-reproducibility`'s job, and it reads existing outputs).
+- Git-blame archaeology — we review current state.
+- Judging whether a paper's authors wrote good code vs. whether their *results* are defensible. We care about the latter first.
+
+## `--peer` mode ordering
+
+In `/review-paper --peer [journal]` mode, cross-artifact review runs **before** the editor's desk review (as Phase 0). This gives the editor reproducibility evidence — any FAIL on load-bearing claims is desk-reject-worthy. The editor's desk review will cite specific `/audit-reproducibility` findings in the desk_review.md when relevant.
+
+In default and `--adversarial` modes, cross-artifact still runs at Step 6b (after the paper review). Both orderings are valid; the `--peer` pre-flight ordering exists because editors make desk-reject decisions based on evidence of data errors.
+
+
+
+---
+
+<!-- merged from content-invariants.md -->
+
+---
+paths:
+  - "Slides/**/*.tex"
+  - "Quarto/**/*.qmd"
+  - "Quarto/**/*.scss"
+  - "Preambles/header.tex"
+  - "scripts/R/**/*.R"
+---
+
+# Content Invariants (INV-1 through INV-12)
+
+Numbered non-negotiable rules for content produced in this repository. Critic agents, reviewers, and audit agents should cite invariants by number (e.g., "violates INV-3") when flagging issues. Adapted from clo-author's enforcement pattern.
+
+## Slide invariants
+
+- **INV-1: Palette sync.** Color names in `Preambles/header.tex` must match SCSS variables in `Quarto/theme-template.scss`. Verify with `./scripts/check-palette-sync.sh`. Any new color added to one must be added to the other.
+- **INV-2: Beamer↔Quarto notation parity.** Every math symbol, variable name, and subscript in a Beamer `.tex` slide must appear identically in its Quarto `.qmd` mirror. Notation drift between the two is a critical bug.
+- **INV-3: Quarto CSS override contract.** Styles that must override Bootstrap defaults (e.g., inline code color, code block background) go in `include-in-header` as a raw `<style>` tag, never in the SCSS file. SCSS is only for styles that do not need to beat Bootstrap's cascade — Bootstrap's own selectors win specificity wars otherwise.
+- **INV-4: TikZ as SVG.** Browsers cannot render PDF images inline. All TikZ diagrams in Quarto/HTML must be SVG, produced via `/extract-tikz`. Never embed a `.pdf` in a `.qmd` slide.
+- **INV-5: Single bibliography.** `Bibliography_base.bib` is the canonical bibliography. No per-lecture `.bib` files. All citations must resolve against this one file.
+
+## Slide design invariants
+
+- **INV-6: No `\pause` or overlays.** Beamer `\pause`, `\only`, `\visible`, `\onslide` commands are forbidden. See `.cursor/rules/no-pause-beamer.md` for rationale.
+- **INV-7: Max 2 colored boxes per slide.** Overusing `keybox`, `definitionbox`, or callout environments creates "box fatigue." Two per slide maximum.
+- **INV-8: Motivation before formalism.** Every definition must be preceded by a motivating example, intuition, or real-world question. No unmotivated math.
+
+## R script invariants
+
+- **INV-9: `set.seed()` once at top.** Every R script that uses randomness must call `set.seed(N)` exactly once, at the top of the script, before any stochastic code. Never inside loops or functions.
+- **INV-10: Relative paths only.** No absolute paths (`/Users/...`, `C:\...`, `~` expansion). All paths relative to the repository root. Use `file.path()` for cross-platform compatibility.
+- **INV-11: Transparent backgrounds for Beamer figures.** All `ggsave()` calls producing figures for Beamer slides must include `bg = "transparent"`.
+- **INV-12: Project theme on all plots.** Every ggplot figure must use the project's custom theme. No default ggplot2 gray backgrounds should appear in any committed figure.

@@ -1,0 +1,584 @@
+---
+description: Core academic workflow: planning, orchestrator pattern, quality gates, verification, session logging, template governance.
+alwaysApply: true
+---
+
+<!-- merged from plan-first-workflow.md -->
+
+# Plan-First Workflow
+
+**For any non-trivial task, enter plan mode before writing code.**
+
+## The Protocol
+
+1. **Enter Plan Mode** — use Cursor Plan mode (or an explicit written plan before coding)
+2. **Check MEMORY.md** — read any `[LEARN]` entries relevant to this task
+3. **Requirements Specification (for complex/ambiguous tasks)** — see below
+4. **Draft the plan** — what changes, which files, in what order
+5. **Save to disk** — write to `quality_reports/plans/YYYY-MM-DD_short-description.md`
+6. **Present to user** — wait for approval
+7. **Exit plan mode** — only after approval
+8. **Save initial session log** — capture goal and key context while fresh
+9. **Implement via orchestrator** — see the "Orchestrator Protocol" section below in this file
+
+## Step 3: Requirements Specification (For Complex/Ambiguous Tasks)
+
+**When to use:**
+- Task is high-level or vague ("improve the lecture", "analyze the data")
+- Multiple valid interpretations exist
+- Significant effort required (>1 hour or >3 files)
+
+**When to skip:**
+- Task is clear and specific ("fix typo in line 42")
+- Simple single-file edit
+- User has already provided detailed requirements
+
+**Protocol:**
+1. Use AskUserQuestion to clarify ambiguities (max 3-5 questions)
+2. Create `quality_reports/specs/YYYY-MM-DD_description.md` using `templates/requirements-spec.md`
+3. Mark each requirement:
+   - **MUST** (non-negotiable)
+   - **SHOULD** (preferred)
+   - **MAY** (optional)
+4. Declare clarity status for each major aspect:
+   - **CLEAR:** Fully specified
+   - **ASSUMED:** Reasonable assumption (user can override)
+   - **BLOCKED:** Cannot proceed until answered
+5. Get user approval on spec
+6. THEN proceed to Step 4 (draft the plan) with spec as input
+
+**Template:** `templates/requirements-spec.md`
+
+**Why this helps:** Catches ambiguity BEFORE planning. Reduces mid-plan pivots by 30-50%.
+
+## Plans on Disk
+
+Plans survive context compression. Save every plan to:
+
+```
+quality_reports/plans/YYYY-MM-DD_short-description.md
+```
+
+Format: Status (DRAFT/APPROVED/COMPLETED), approach, files to modify, verification steps.
+
+## Context Management
+
+### General Principles
+- Prefer saving state to disk over clearing the chat when context is tight
+- Save important context to disk before it's lost
+- Clear the chat only when context is genuinely polluted
+
+### Context Survival Strategy
+
+**Before Auto-Compression:**
+When approaching context limits, ensure:
+1. MEMORY.md has all `[LEARN]` entries from this session
+2. Session log is current (updated within 10 minutes)
+3. Active plan is saved to disk
+4. Open questions are documented in session log
+
+See AGENTS.md (Context survival checklist).
+
+**After Compression:**
+First message should be: "Resuming after compression. Last task: [read most recent plan + git log]. Status: [next step]."
+
+## Session Recovery
+
+After compression or new session:
+1. Read `AGENTS.md` + most recent plan in `quality_reports/plans/`
+2. Check `git log --oneline -10` and `git diff`
+3. State what you understand the current task to be
+
+
+---
+
+<!-- merged from quality-gates.md -->
+
+---
+paths:
+  - "Slides/**/*.tex"
+  - "Quarto/**/*.qmd"
+  - "scripts/**/*.R"
+---
+
+# Quality Review & Scoring Rubrics
+
+> **Framing:** Thresholds are **advisory at the harness level**. The `/commit` skill runs `quality_score.py` and halts on failure until the user fixes or explicitly overrides. There is no git pre-commit hook that blocks a direct `git commit` — if you bypass the skill, you bypass the review. "Gate" in this file means "checkpoint enforced by a specific skill," not "repo-wide block."
+
+## Thresholds
+
+- **80/100 = Commit** -- good enough to save
+- **90/100 = PR** -- ready for deployment
+- **95/100 = Excellence** -- aspirational
+
+## Quarto Slides (.qmd)
+
+| Severity | Issue | Deduction |
+|----------|-------|-----------|
+| Critical | Compilation failure | -100 |
+| Critical | Equation overflow | -20 |
+| Critical | Broken citation | -15 |
+| Critical | Typo in equation | -10 |
+| Major | Text overflow | -5 |
+| Major | TikZ label overlap | -5 |
+| Major | Notation inconsistency | -3 |
+| Minor | Font size reduction | -1 per slide |
+| Minor | Long lines (>100 chars) | -1 (EXCEPT documented math formulas) |
+
+## R Scripts (.R)
+
+| Severity | Issue | Deduction |
+|----------|-------|-----------|
+| Critical | Syntax errors | -100 |
+| Critical | Domain-specific bugs | -30 |
+| Critical | Hardcoded absolute paths | -20 |
+| Major | Missing set.seed() | -10 |
+| Major | Missing figure generation | -5 |
+
+## Beamer Slides (.tex)
+
+| Severity | Issue | Deduction |
+|----------|-------|-----------|
+| Critical | XeLaTeX compilation failure | -100 |
+| Critical | Undefined citation | -15 |
+| Critical | Overfull hbox > 10pt | -10 |
+
+## Enforcement (by the /commit skill only)
+
+- **Score < 80:** Halt within `/commit`. List blocking issues. User may override with an explicit natural-language signal ("commit anyway" / "skip quality gate") and a reason — the override is logged in the commit body.
+- **Score < 90:** Allow commit within `/commit`, warn. List recommendations.
+- **Direct `git commit`** (bypassing the skill): no enforcement. For hard enforcement, install a git pre-commit hook that wraps `quality_score.py`.
+
+## Quality Reports
+
+Generated **only at merge time**. Use `templates/quality-report.md` for format.
+Save to `quality_reports/merges/YYYY-MM-DD_[branch-name].md`.
+
+## Tolerance Thresholds (Research)
+
+<!-- Customize for your domain -->
+
+| Quantity | Tolerance | Rationale |
+|----------|-----------|-----------|
+| Point estimates | [e.g., 1e-6] | [Numerical precision] |
+| Standard errors | [e.g., 1e-4] | [MC variability] |
+| Coverage rates | [e.g., +/- 0.01] | [MC with B reps] |
+
+
+---
+
+<!-- merged from orchestrator-protocol.md -->
+
+# Orchestrator Protocol: Contractor Mode
+
+**This rule describes the contract that skills implement.** The 6-step loop is a **pattern**, not a runtime — the harness does not run it automatically after plan approval. Specific skills (listed below) implement the pattern; others invoke parts of it. Users bridge the gap by invoking the right skill.
+
+## The Loop (pattern)
+
+```
+Task starts (plan approved or skill invoked)
+  │
+  Step 1: IMPLEMENT — Execute plan steps
+  │
+  Step 2: VERIFY — Compile, render, check outputs
+  │         If verification fails → fix → re-verify
+  │
+  Step 3: REVIEW — Run review agents (by file type)
+  │
+  Step 4: FIX — Apply fixes (critical → major → minor)
+  │
+  Step 5: RE-VERIFY — Confirm fixes are clean
+  │
+  Step 6: SCORE — Apply quality-review rubric
+  │
+  └── Score >= threshold?
+        YES → Present summary to user
+        NO  → Loop back to Step 3 (max 5 rounds)
+              After max rounds → present with remaining issues
+```
+
+## Where the pattern is actually implemented
+
+| Skill | Steps covered | Notes |
+|-------|---------------|-------|
+| `/commit` | 2 (verifier agent), 6 (quality_score.py) | Halts on failure; user can override with explicit reason |
+| `/qa-quarto` | 3–5 (critic-fixer loop, up to 5 rounds) | Parity-focused, Beamer vs Quarto |
+| `/review-paper --adversarial` | 3–5 (critic-fixer loop, up to 5 rounds) | Manuscript review |
+| `/slide-excellence` | 3 (multi-agent parallel review) | Does not auto-fix |
+| `/create-lecture` | 1, 2, 3 (Pre-Flight → draft → review) | Fresh-fork fallback in Phase 0 |
+| `/data-analysis` | 1, 2 (Pre-Flight → analysis → verify) | Pre-Flight is required |
+| `/review-paper --peer` | 3 (editor + 2 referees), with 6b cross-artifact | Full pipeline |
+
+## What is NOT automatic
+
+- **No post-plan-approval trigger.** Exiting plan mode does not launch this loop. The user (or a skill invocation) starts it.
+- **No repo-wide orchestrator service.** Skills implement the loop within their own scope; they do not chain into each other without an explicit invocation.
+- **No git-hook enforcement of Step 6.** `quality_score.py` runs inside `/commit`; a direct `git commit` bypasses the review.
+
+To get the full loop on a non-trivial task: start in plan mode, write the plan, approve it, then invoke the skill that implements the pattern for your artifact type.
+
+## Limits (when the pattern is running)
+
+- **Main loop:** max 5 review-fix rounds
+- **Critic-fixer sub-loop:** max 5 rounds
+- **Verification retries:** max 2 attempts
+- Never loop indefinitely
+
+## "Just Do It" Mode
+
+When user says "just do it" / "handle it" (within an already-invoked skill):
+- Skip the final approval pause for the currently invoked skill
+- Still run the full verify-review-fix loop (within that skill)
+- Still present the summary
+- **Do NOT treat this phrase alone as commit authorization.** Commits still require an explicit `/commit` invocation or an unambiguous user request to commit — see [`.cursor/skills/commit/SKILL.md`](../skills/commit/SKILL.md) for the allowed trigger phrases.
+
+## Cross-references
+
+- `.cursor/rules/plan-first-workflow.md` — when to enter plan mode before invoking a skill.
+- `.cursor/rules/quality-gates.md` — threshold definitions.
+- `.cursor/rules/cross-artifact-review.md` — paper ↔ code dependency-graph pattern.
+
+
+---
+
+<!-- merged from verification-protocol.md -->
+
+---
+paths:
+  - "Slides/**/*.tex"
+  - "Quarto/**/*.qmd"
+  - "docs/**"
+---
+
+# Task Completion Verification Protocol
+
+**At the end of EVERY task, The agent MUST verify the output works correctly.** This is non-negotiable.
+
+## For Quarto/HTML Slides:
+1. Run `./scripts/sync_to_docs.sh` (or `./scripts/sync_to_docs.sh LectureN`) to render and deploy
+2. Open the HTML in browser: `open docs/slides/LectureX.html` (macOS) or `xdg-open` (Linux)
+3. Verify images display by reading 2-3 image files to confirm valid content
+4. Check HTML source for correct image paths
+5. Check for overflow by scanning dense slides
+6. Verify environment parity: every Beamer box environment has a CSS equivalent in the QMD
+7. Report verification results
+
+## For LaTeX/Beamer Slides:
+1. Compile with xelatex and check for errors
+2. Open the PDF to verify figures render (`open` on macOS, `xdg-open` on Linux)
+3. Check for overfull hbox warnings
+
+## For TikZ Diagrams in HTML/Quarto:
+1. Browsers **cannot** display PDF images inline — ALWAYS convert to SVG
+2. Use SVG (vector format) for crisp rendering: `pdf2svg input.pdf output.svg`
+3. **NEVER use PNG for diagrams** — PNG is raster and looks blurry
+4. Verify SVG files contain valid XML/SVG markup
+5. Copy SVGs to `docs/Figures/LectureX/` via `sync_to_docs.sh`
+6. **Freshness check:** Before using any TikZ SVG, verify extract_tikz.tex matches current Beamer source
+
+## For R Scripts:
+1. Run `Rscript scripts/R/filename.R`
+2. Verify output files (PDF, RDS) were created with non-zero size
+3. Spot-check estimates for reasonable magnitude
+
+## Common Pitfalls:
+- **PDF images in HTML**: Browsers don't render PDFs inline → convert to SVG
+- **Relative paths**: `../Figures/` works from `Quarto/` but not from `docs/slides/` → use `sync_to_docs.sh`
+- **Assuming success**: Always verify output files exist AND contain correct content
+- **Stale TikZ SVGs**: extract_tikz.tex diverges from Beamer source → always diff-check
+
+## Verification Checklist:
+```
+[ ] Output file created successfully
+[ ] No compilation/render errors
+[ ] Images/figures display correctly
+[ ] Paths resolve in deployment location (docs/)
+[ ] Opened in browser/viewer to confirm visual appearance
+[ ] Reported results to user
+```
+
+
+---
+
+<!-- merged from session-logging.md -->
+
+# Session Logging
+
+**Location:** `quality_reports/session_logs/YYYY-MM-DD_description.md`
+**Template:** `templates/session-log.md`
+
+## Three Triggers (all proactive)
+
+### 1. Post-Plan Log
+
+After plan approval, immediately capture: goal, approach, rationale, key context.
+
+### 2. Incremental Logging
+
+Append 1-3 lines whenever: a design decision is made, a problem is solved, the user corrects something, or the approach changes. Do not batch.
+
+### 3. End-of-Session Log
+
+When wrapping up: high-level summary, quality scores, open questions, blockers.
+
+## Quality Reports
+
+Generated **only at merge time** -- not at every commit or PR.
+Save to `quality_reports/merges/YYYY-MM-DD_[branch-name].md` using `templates/quality-report.md`.
+
+
+---
+
+<!-- merged from meta-governance.md -->
+
+# Meta-Governance: This Repository's Dual Nature
+
+**This repository is BOTH a working project AND a template for others.**
+
+Understanding this distinction is critical for deciding what to commit, what to document, and where to save learnings.
+
+---
+
+## The Two Identities
+
+### Identity 1: Working Project
+- We actively develop lecture slides, guides, and documentation
+- We accumulate learnings specific to our setup and workflow
+- We test new features and iterate on infrastructure
+- We have institutional context (Emory, econometrics, specific tools)
+
+### Identity 2: Public Template
+- Others fork this repo to bootstrap their own academic workflows
+- They use different domains (biology, physics, CS, not just economics)
+- They use different tools (pure LaTeX, pure R, Python, Jupyter)
+- They need generic patterns, not our specific decisions
+
+---
+
+## Decision Framework
+
+When creating or modifying content, ask:
+
+### "Is this GENERIC or SPECIFIC?"
+
+**GENERIC (commit to repo, helps all users):**
+- Workflow patterns (spec-then-plan, quality gates, orchestrator)
+- Design principles (framework-oriented, progressive disclosure)
+- Templates (requirements spec, constitutional governance, skill template)
+- Documentation standards (update README+guide together)
+- Rules that adapt to user context (path-scoped rules)
+
+**SPECIFIC (keep local or gitignore):**
+- Machine-specific paths (`TEXINPUTS=../Preambles` on macOS)
+- Tool versions (`Quarto 1.3.x vs 1.4.x`)
+- Institutional requirements (Emory thesis format)
+- Personal preferences (90/100 quality gate for this project)
+- API keys, credentials, local workarounds
+
+---
+
+## Memory Management: Two-Tier System
+
+### MEMORY.md (root directory, committed)
+
+**Purpose:** Generic learnings that help ALL users
+
+**What goes here:**
+- Workflow improvements: `[LEARN:workflow] Spec-then-plan reduces rework 30-50%`
+- Design principles: `[LEARN:design] Framework-oriented > prescriptive rules`
+- Documentation patterns: `[LEARN:documentation] Update README+guide together`
+- Quality standards: `[LEARN:quality] 80/90/95 thresholds work across domains`
+
+**Review cadence:** After every significant session (plan approval, feature implementation)
+
+**Size limit:** Keep under 200 lines (stays in The session's system prompt)
+
+---
+
+### .cursor/state/personal-memory.md (gitignored, local only)
+
+**Purpose:** Machine-specific and user-specific learnings
+
+**What goes here:**
+- Machine setup: `[LEARN:latex] XeLaTeX on macOS requires TEXINPUTS=../Preambles`
+- Tool quirks: `[LEARN:quarto] Version 1.4.x has nested div bug, use 1.3.x`
+- Local paths: `[LEARN:files] Bibliography at ~/Dropbox/References/main.bib`
+- Personal workflow: `[LEARN:workflow] I prefer 90/100 for lecture slides, 80/100 for explorations`
+
+**Review cadence:** As needed (no pressure to formalize)
+
+**Size limit:** None (doesn't load into context automatically)
+
+---
+
+## Cross-Machine Access
+
+### Scenario: User Works on Multiple Machines
+
+**Machine A (office desktop):**
+- Clone repo → gets MEMORY.md with generic learnings ✓
+- Gets all infrastructure (skills, agents, rules, templates) ✓
+- Gets up-to-date guide and documentation ✓
+- Builds `.cursor/state/personal-memory.md` specific to desktop setup
+
+**Machine B (laptop):**
+- Clone same repo → gets same MEMORY.md ✓
+- Gets same infrastructure ✓
+- Builds DIFFERENT `.cursor/state/personal-memory.md` for laptop setup
+
+**Key insight:** Generic patterns sync via git, personal patterns stay local (or manually copied if truly needed).
+
+---
+
+## Dogfooding: Following Our Own Guide
+
+**We must follow the patterns we recommend to users.**
+
+### Plan-First Workflow
+✅ Do: Enter plan mode for non-trivial tasks (>3 files, >1 hour, multi-step)
+✅ Do: Save plans to `quality_reports/plans/YYYY-MM-DD_description.md`
+❌ Don't: Skip planning for "quick fixes" that turn into multi-hour tasks
+
+### Spec-Then-Plan
+✅ Do: Create requirements specs for complex/ambiguous tasks
+✅ Do: Use MUST/SHOULD/MAY framework with clarity status
+❌ Don't: Jump straight to planning when requirements are fuzzy
+
+### Quality Gates
+✅ Do: Run quality scoring before commits
+✅ Do: Nothing ships below 80/100
+❌ Don't: Commit "WIP" code without quality verification
+
+### Documentation Standards
+✅ Do: Update README and guide together when adding features
+✅ Do: Keep dates current (frontmatter, "Last Updated" fields)
+❌ Don't: Let documentation drift from implementation
+
+### Context Survival
+✅ Do: Update MEMORY.md with [LEARN] entries after sessions
+✅ Do: Save active plans to disk before compression
+✅ Do: Keep session logs current (last 10 minutes)
+❌ Don't: Rely solely on conversation history (it compresses)
+
+---
+
+## Template Maintenance Principles
+
+### Keep It Generic
+
+**Bad (too specific):**
+```markdown
+# Beamer Compilation Rule
+Always use XeLaTeX with TEXINPATHS=../Preambles for Emory slides.
+```
+
+**Good (framework-oriented):**
+```markdown
+# LaTeX Compilation Rule
+Use project-specific TEXINPATHS if preambles are in separate directory.
+Configure in AGENTS.md for your setup.
+```
+
+### Provide Examples from Multiple Domains
+
+**Bad (single use case):**
+```markdown
+Example: Econometric panel data analysis
+```
+
+**Good (diverse use cases):**
+```markdown
+Examples:
+- Econometrics: Panel regression with fixed effects
+- Biology: Lab protocol validation
+- Physics: Numerical simulation workflow
+```
+
+### Use Templates Not Prescriptions
+
+**Bad (prescriptive):**
+```markdown
+Your bibliography MUST be named Bibliography_base.bib and live in root.
+```
+
+**Good (template with placeholders):**
+```markdown
+Configure bibliography location in AGENTS.md:
+[YOUR_BIB_FILE] (e.g., Bibliography_base.bib, refs.bib, ../library.bib)
+```
+
+---
+
+## When to Make Exceptions
+
+### Templates Can Show Specific Examples
+
+It's okay for README and guide to say:
+> "This workflow was developed for Econ 730 at Emory University..."
+
+As long as it's clear this is ONE example, not THE requirement.
+
+### AGENTS.md Can Have Placeholders
+
+The template AGENTS.md has `[YOUR PROJECT NAME]`, `[YOUR INSTITUTION]` — this is correct. Users fill them in.
+
+### Documentation Can Reference Original Use Case
+
+Pedagogically valuable to show real-world example:
+> "Case Study: 6 lectures, 800+ slides, Beamer + Quarto + R replication"
+
+This shows what's POSSIBLE, not what's REQUIRED.
+
+---
+
+## Amendment Process
+
+As this repository evolves, meta-governance may need updates.
+
+**When to amend this file:**
+- We discover better ways to distinguish generic vs specific
+- Cross-machine workflows change (e.g., Claude Code adds cloud sync)
+- Memory system evolves (e.g., automatic [LEARN] extraction)
+- User feedback reveals confusion about template vs working project
+
+**Amendment protocol:**
+1. Propose change in session log or plan
+2. Discuss implications (what breaks? what improves?)
+3. Update this file
+4. Document change with [LEARN:meta-governance] entry in MEMORY.md
+
+---
+
+## Quick Reference Table
+
+| Content Type | Commit to Repo? | Where It Goes | Syncs Across Machines? |
+|--------------|----------------|---------------|----------------------|
+| Workflow patterns (generic) | ✅ Yes | MEMORY.md | ✅ Yes (via git) |
+| Machine-specific setup | ❌ No | .cursor/state/personal-memory.md | ❌ No (gitignored) |
+| Templates (generic) | ✅ Yes | templates/ | ✅ Yes |
+| Skills (generic) | ✅ Yes | .cursor/skills/ | ✅ Yes |
+| Rules (path-scoped, generic) | ✅ Yes | .cursor/rules/ | ✅ Yes |
+| Agents (generic) | ✅ Yes | .cursor/agents/ | ✅ Yes |
+| Hooks (generic behavior) | ✅ Yes | .cursor/hooks/ | ✅ Yes |
+| Session logs | ✅ Yes | quality_reports/session_logs/ | ✅ Yes |
+| Plans | ✅ Yes | quality_reports/plans/ | ✅ Yes |
+| Local settings | ❌ No | .cursor/settings.local.json | ❌ No (gitignored) |
+| Session state | ❌ No | .cursor/state/ | ❌ No (gitignored) |
+| Build artifacts | ❌ No | .aux, .log, .synctex.gz | ❌ No (gitignored) |
+
+---
+
+## Summary
+
+**This repository serves two masters:**
+1. Our working project (specific, contextual, evolving)
+2. A template for others (generic, framework-oriented, stable)
+
+**The solution:**
+- Commit generic patterns that help all users (MEMORY.md, templates, infrastructure)
+- Keep specific learnings local (.cursor/state/personal-memory.md, gitignored)
+- Dogfood our own workflow (plan-first, spec-then-plan, quality gates)
+- Document with examples from multiple domains (not just our use case)
+- Review quarterly: promote generic patterns, refine specific ones
+
+**When in doubt:** Ask "Would a biology PhD student forking this repo for lab protocols benefit from this knowledge?" If yes → MEMORY.md. If no → personal-memory.md.

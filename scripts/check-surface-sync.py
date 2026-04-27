@@ -3,8 +3,8 @@
 Check cross-document count consistency for the template's public surfaces.
 
 Prevents the drift pattern that hit PRs #70, #76, #78 — where adding a skill
-(agent, rule, hook) updates `.claude/` but leaves stale counts in README,
-CLAUDE.md, the guide source, the rendered guide, or the landing page.
+(agent, rule) updates `.cursor/` but leaves stale counts in README,
+AGENTS.md, the guide source, the rendered guide, or the landing page.
 
 Run via `./scripts/check-surface-sync.sh` pre-commit, or `/commit` will
 invoke it automatically.
@@ -23,13 +23,15 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 
 # Ground truth: count entries on disk.
+_hooks_dir = REPO / ".cursor" / "hooks"
 GROUND_TRUTH = {
-    "skills":       len(list((REPO / ".claude/skills").glob("*/SKILL.md"))),
-    "agents":       len(list((REPO / ".claude/agents").glob("*.md"))),
-    "rules":        len(list((REPO / ".claude/rules").glob("*.md"))),
-    "hooks":        (
-        len(list((REPO / ".claude/hooks").glob("*.py"))) +
-        len(list((REPO / ".claude/hooks").glob("*.sh")))
+    "skills": len(list((REPO / ".cursor/skills").glob("*/SKILL.md"))),
+    "agents": len(list((REPO / ".cursor/agents").glob("*.md"))),
+    "rules": len(list((REPO / ".cursor/rules").glob("*.mdc"))),
+    "hooks": (
+        len(list(_hooks_dir.glob("*.py"))) + len(list(_hooks_dir.glob("*.sh")))
+        if _hooks_dir.is_dir()
+        else 0
     ),
 }
 
@@ -38,6 +40,7 @@ GROUND_TRUTH = {
 # The regex MUST have exactly one capture group that yields an integer.
 SURFACES = [
     REPO / "README.md",
+    REPO / "AGENTS.md",
     REPO / "CLAUDE.md",
     REPO / "guide/workflow-guide.qmd",
     REPO / "docs/workflow-guide.html",

@@ -8,36 +8,35 @@ If you have forked this template, see the **Upgrading** section at the bottom fo
 
 ## Unreleased
 
-Infrastructure-only. Two themes: audit-hardening (mechanical parity checks + living pet-peeves catalogue that close classes of bug the agent-based `/deep-audit` was missing) and selective incorporation of Claude Code Apr 2026 features (Routines for AFK scheduling, PreCompact blocking, `/less-permission-prompts` as a sibling to our `/permission-check`). No new user-facing skills, no new rules, no breaking changes.
+Nothing yet.
 
-### Added — mechanical integrity checks
+---
 
-- **`scripts/check-skill-integrity.py`** — deterministic parity checks that run in under a second. Four checks: (1) frontmatter `allowed-tools` ↔ body tool-invocation parity — catches the v1.7.0 PR #92 class of bug where 4 skills promised `Task` in their body but had no `Task` permission; (2) `argument-hint` ↔ body flag parity — documented flags advertised in the one-line hint; (3) internal markdown anchor resolution — no broken `[text](path#anchor)` links (the `#category-11-numerical-discipline` miss on PR #87); (4) rule `paths:` ↔ skill implementation parity — rule claims skill follows protocol, so skill body must reference the protocol's keywords (the `/interview-me` miss on PR #92).
-- **`scripts/check-surface-sync.sh`** now runs both `check-surface-sync.py` (count assertions) and `check-skill-integrity.py` (parity). Either gate failing blocks `/commit` Step 0b.
-- **`.claude/skills/slide-excellence/SKILL.md`** `argument-hint` updated to advertise `--fast`, `--skip-substance`, `--acknowledge-template-domain-reviewer` — the first real P2 the new check caught on baseline.
+## [2.0.0] — 2026-04-27
 
-### Added — living pet-peeves catalogue
+**Cursor-only template.** The shipped repository assumes **Cursor** as the primary AI surface. The committed **`.claude/`** tree (rules, skills, agents, hooks, `settings.json`) is **removed**. Equivalent material lives under **`.cursor/`** (scoped **`.mdc` rules**, **skills**, **agents**, **references**). Root onboarding is **[`AGENTS.md`](AGENTS.md)**; [`CLAUDE.md`](CLAUDE.md) is a short pointer stub for anyone following old links.
 
-- **`.claude/references/audit-pet-peeves.md`** — 12-entry seed document cataloguing classes of bug review bots (Copilot / Codex) have caught on recent PRs that `/deep-audit` missed. Each entry: example + how to catch + why deep-audit missed it + when to apply. Grows with each PR — the meta-fix for the "audit agents keep missing this one thing" pattern.
-- **`.claude/skills/deep-audit/SKILL.md`** now has a Phase 0 that runs the mechanical checks first (cheapest, most precise), and every agent in Phase 1 is instructed to read the pet-peeves file before reporting clean.
+### Breaking changes (fork migration)
 
-### Changed — documentation
+- Replace any local references to `.claude/rules/*.md` with **`.cursor/rules/*.mdc`** (content is consolidated — use the table in `AGENTS.md` to map topics to files).
+- Skills and agents: **`.claude/skills/`** → **`.cursor/skills/`**, **`.claude/agents/`** → **`.cursor/agents/`**, **`.claude/references/`** → **`.cursor/references/`**.
+- **No committed Claude Code hooks** — session reminders, verify nudges, and compaction sidecars are replaced by **AGENTS.md rituals**, stronger always-apply rule text, and optional **Cursor hooks** under `.cursor/hooks/` if you add them locally.
+- **`scripts/check-skill-integrity.py`** scans `.cursor/skills/`; rule↔skill glob parity is stubbed after rule consolidation.
+- **`scripts/check-surface-sync.sh`** uses **Node** (`check-surface-sync.mjs`) for counts; Python integrity is optional when `python3` is on PATH.
+- **`scripts/validate-setup.sh`** treats **git + node** as required; TeX / Quarto / Python / R are optional checks.
 
-- MEMORY.md `[LEARN:audit]` entry on the mechanical-vs-agent tradeoff (catch classes of bug where precision matters with deterministic checks; use agents for judgment calls).
-- TROUBLESHOOTING.md section for `check-skill-integrity` failures — what each P0/P1/P2 means, how to resolve or tune.
+### Documentation
 
-### Fixed
+- README, workflow guide, published `docs/`, CONTRIBUTING, and TROUBLESHOOTING rebranded for Cursor (natural-language “skills” instead of slash commands where applicable).
 
-- Self-referential false positive in the pet-peeves doc: example `[text](path#anchor)` markdown inside prose was matched by the anchor-resolution check. Script now strips inline code spans and fenced code blocks before scanning, so illustrative examples don't trigger the check.
+### Historical — pre-2.0 unreleased batch (now part of lineage)
 
-### Added — Apr 2026 Claude Code incorporation
+The following shipped in template history before the Cursor migration (paths below are **historical** — current tree uses `.cursor/`):
 
-- **PreCompact hook can now block compaction** (`.claude/hooks/pre-compact.py`). Opt-in via env var `CLAUDE_PRECOMPACT_BLOCK_ON_DRAFT=1`: blocks once per DRAFT plan so the user can approve before losing mid-plan context. Uses the modern Claude Code block protocol (exit 0 + JSON `{"decision":"block","reason":"..."}` on stdout). Fires at most once per plan path — no lock-out loops. Default off; existing users get no change.
-- **MEMORY.md `[LEARN:scheduling]` + `[LEARN:hooks]`** capturing two lessons from Apr 2026: (a) `CronCreate` is session-only in practice — use Claude Code Routines (launched Apr 14) for any autonomous work that must survive session termination; (b) PreCompact hooks can now block, which is the right primitive for "don't lose this context."
-- **`.claude/references/audit-pet-peeves.md` entry 17** — don't use `CronCreate` for long-delay autonomous work; Routines is the right primitive.
-- **TROUBLESHOOTING.md scheduling section** — explains `CronCreate` vs Routines tradeoff (short-delay in-session vs AFK work on web infra) and documents the PreCompact blocking guard. Plus a pointer to the built-in `/less-permission-prompts` skill as a sibling to our `/permission-check` (diagnose with `/permission-check`, remediate with `/less-permission-prompts`).
-
-No stale model references audited — all 14 agents already use `model: inherit`, so they auto-adapt to Opus 4.7 / Sonnet 4.6 / Haiku 4.5 without changes.
+- Mechanical integrity checks in `scripts/check-skill-integrity.py` (frontmatter ↔ body tools, argument hints, anchors; rule↔skill parity was active when rules were per-file under `.claude/rules/`).
+- Living pet-peeves catalogue at `.cursor/references/audit-pet-peeves.md` (migrated path).
+- **deep-audit** skill Phase 0 mechanical checks + pet-peeves read for agents.
+- Apr 2026 Claude Code items (PreCompact block protocol, Routines vs `CronCreate`, permission-stack lessons) remain documented in **MEMORY.md** for anyone still using Claude Code alongside this repo; they are **not** shipped as committed hooks in this template anymore.
 
 ---
 

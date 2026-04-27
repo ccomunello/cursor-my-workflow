@@ -157,7 +157,7 @@ def tools_invoked_in_body(body: str) -> set[str]:
 def check_tool_parity() -> list[tuple[str, str, str]]:
     """Return list of (severity, file, msg)."""
     findings: list[tuple[str, str, str]] = []
-    for skill_md in sorted(REPO.glob(".claude/skills/*/SKILL.md")):
+    for skill_md in sorted(REPO.glob(".cursor/skills/*/SKILL.md")):
         try:
             text = skill_md.read_text(encoding="utf-8")
         except (OSError, UnicodeError) as e:
@@ -230,7 +230,7 @@ def check_flag_parity() -> list[tuple[str, str, str]]:
     # documentation context (option-keywords) would double-fail many legit
     # skills that list flags only in a reference table without option verbs.
     any_code_flag_re = re.compile(r"`(--[a-z][a-z0-9-]*)`")
-    for skill_md in sorted(REPO.glob(".claude/skills/*/SKILL.md")):
+    for skill_md in sorted(REPO.glob(".cursor/skills/*/SKILL.md")):
         try:
             text = skill_md.read_text(encoding="utf-8")
         except (OSError, UnicodeError) as e:
@@ -335,11 +335,12 @@ def strip_code(text: str) -> str:
 def check_anchor_resolution() -> list[tuple[str, str, str]]:
     findings: list[tuple[str, str, str]] = []
     scan_roots = [
-        REPO / ".claude",
+        REPO / ".cursor",
         REPO / "guide",
         REPO / "templates",
         REPO / "CHANGELOG.md",
         REPO / "README.md",
+        REPO / "AGENTS.md",
         REPO / "CLAUDE.md",
         REPO / "MEMORY.md",
         REPO / "TROUBLESHOOTING.md",
@@ -350,6 +351,7 @@ def check_anchor_resolution() -> list[tuple[str, str, str]]:
             mds.append(root)
         elif root.is_dir():
             mds.extend(root.rglob("*.md"))
+            mds.extend(root.rglob("*.mdc"))
     for md in sorted(mds):
         try:
             raw = md.read_text(encoding="utf-8")
@@ -394,59 +396,13 @@ def check_anchor_resolution() -> list[tuple[str, str, str]]:
 
 # ---- Check 4: Rule paths ↔ skill implementation parity -----------------------
 
-RULE_KEYWORDS: dict[str, list[str]] = {
-    # Only entries for rules whose scope actually targets skill files live
-    # here. A rule targeting `.tex`/`.qmd`/`.R` content files (e.g.
-    # content-invariants.md, cross-artifact-review.md) is not checkable with
-    # this protocol — those rules apply to content authors, not skill
-    # authors — and a dead entry here misleads future maintainers.
-    "post-flight-verification.md": ["claim-verifier", "Post-Flight"],
-    "summary-parity.md": [],  # empty = explicitly skipped; applies to edits
-    # Add more as new rules ship that include `.claude/skills/*/SKILL.md`
-    # in their paths: or globs: frontmatter.
-}
-
-
 def check_rule_skill_parity() -> list[tuple[str, str, str]]:
-    """For each rule with a non-empty keyword list, iterate its scope
-    frontmatter (either `paths:` or `globs:` — both are valid and some
-    rules use `globs:`). For each scope pattern that targets skill files,
-    verify the matching skills reference at least one of the rule's
-    keywords. Dead entries (scope targets non-skill files) yield nothing.
+    """Reserved: previously matched per-file rule globs (pre-consolidation rules tree) to skills.
+
+    Rules are now consolidated under `.cursor/rules/*.mdc`; glob parity
+    should be reintroduced with an explicit map if needed.
     """
-    findings: list[tuple[str, str, str]] = []
-    for rule_md in sorted(REPO.glob(".claude/rules/*.md")):
-        rule_name = rule_md.name
-        keywords = RULE_KEYWORDS.get(rule_name)
-        if keywords is None or not keywords:
-            continue  # no keyword map yet, or intentionally skipped
-        try:
-            rule_text = rule_md.read_text(encoding="utf-8")
-        except (OSError, UnicodeError):
-            continue
-        fm, _ = parse_frontmatter(rule_text)
-        # Rules in this repo use either `paths:` or `globs:` — accept both.
-        scope = (fm.get("paths") or []) + (fm.get("globs") or [])
-        if not isinstance(scope, list):
-            continue
-        for pattern in scope:
-            if not isinstance(pattern, str):
-                continue
-            if ".claude/skills/" not in pattern:
-                continue
-            for skill_md in REPO.glob(pattern):
-                try:
-                    skill_text = skill_md.read_text(encoding="utf-8")
-                except (OSError, UnicodeError):
-                    continue
-                if not any(kw in skill_text for kw in keywords):
-                    findings.append((
-                        "P0",
-                        skill_md.relative_to(REPO).as_posix(),
-                        f"rule {rule_name} lists this skill in paths:/globs: "
-                        f"but the skill body contains none of {keywords}",
-                    ))
-    return findings
+    return []
 
 
 # ---- Runner ------------------------------------------------------------------

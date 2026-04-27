@@ -1,6 +1,6 @@
 # Journal Profile Template
 
-Copy this block into `.claude/references/journal-profiles.md` (under the appropriate regional/field section) and fill in every field. Weights for the 6 dispositions must sum to 1.0.
+Copy this block into `.cursor/references/journal-profiles.md` (under the appropriate regional/field section) and fill in every field. Weights for the 6 dispositions must sum to 1.0.
 
 ```markdown
 ### Journal Full Name (SHORT)
@@ -64,7 +64,7 @@ The `methods-referee` agent branches on paper type. The default types (econ-cent
 - `theory+empirics` — theoretical model with empirical test of its predictions.
 - `descriptive` — measurement, data construction, pattern documentation.
 
-For non-econ fields, add your own types to `.claude/agents/methods-referee.md` by duplicating the rubric block and editing the dimension weights. Examples:
+For non-econ fields, add your own types to `.cursor/agents/methods-referee.md` by duplicating the rubric block and editing the dimension weights. Examples:
 
 - **Biology:** `observational / experimental / computational / review`.
 - **Political science:** `case-study / comparative / formal-model / survey`.
@@ -72,6 +72,6 @@ For non-econ fields, add your own types to `.claude/agents/methods-referee.md` b
 
 ## Cross-references
 
-- `.claude/references/journal-profiles.md` — the live calibration file.
-- `.claude/agents/editor.md` — reads profiles, draws referee dispositions.
-- `.claude/skills/review-paper/SKILL.md` — entry point for `--peer [SHORT]`.
+- `.cursor/references/journal-profiles.md` — the live calibration file.
+- `.cursor/agents/editor.md` — reads profiles, draws referee dispositions.
+- `.cursor/skills/review-paper/SKILL.md` — entry point for `--peer [SHORT]`.

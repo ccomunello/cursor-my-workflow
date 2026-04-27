@@ -1,229 +1,124 @@
 # Troubleshooting
 
-Top failure modes newcomers hit, with the fix. If you're stuck somewhere else, run `./scripts/validate-setup.sh` — it reports exactly what's missing.
+Common failure modes and fixes. Run `./scripts/validate-setup.sh` — it reports what is missing (git and Node are required; XeLaTeX, Quarto, Python, R are optional depending on what you use).
 
 ## Environment / setup
 
-### `claude: command not found`
+### Cursor / editor
 
-Claude Code isn't installed. Install it from [claude.ai/install](https://claude.ai/install) (or your OS's package manager). Then re-run `./scripts/validate-setup.sh`.
+**Rules or skills seem ignored:** Confirm the folder is opened as a **workspace root** (not a parent directory). Project rules live under `.cursor/rules/`; the high-level contract is [`AGENTS.md`](AGENTS.md). In Cursor, enable **project rules** for this workspace if you have disabled them.
+
+**Too many tool-approval prompts:** Adjust Cursor’s agent permissions for this workspace (trust the folder, allow terminal/file edits where appropriate). There is no committed hook layer — behavior is editor + rule driven.
 
 ### `xelatex: command not found`
 
-No TeX Live on the system. Install MacTeX (macOS) or TeX Live (Linux/Windows). Until you do, `/compile-latex` and `/extract-tikz` are disabled; `/deploy` (Quarto) still works.
+Install TeX Live or MacTeX. Until then, the **compile-latex** and **extract-tikz** workflows need a local TeX install. Quarto-only paths still work if you have Quarto.
 
 ### `quarto: command not found`
 
-Install Quarto from [quarto.org/docs/get-started](https://quarto.org/docs/get-started/). Until you do, `/deploy` and `/qa-quarto` are disabled; Beamer workflows still work.
+Install Quarto from [quarto.org/docs/get-started](https://quarto.org/docs/get-started/). Without it, **deploy** and **qa-quarto** cannot render.
 
 ### `pdf2svg: command not found`
 
-Required by `/extract-tikz`. `brew install pdf2svg` (macOS) / `apt install pdf2svg` (Debian/Ubuntu) / `dnf install pdf2svg` (Fedora).
+Required for **extract-tikz**. Examples: `brew install pdf2svg` (macOS), `apt install pdf2svg` (Debian/Ubuntu).
 
-### Claude keeps asking permission for every tool
+### `node: command not found`
 
-Default permission mode prompts on every `Bash`, `Edit`, `Write`. Two fixes:
-
-- **Auto-accept edits** — keybinding in Claude Code; see guide's [permission modes section](https://psantanna.com/claude-code-my-workflow/workflow-guide.html#settings---permissions-and-hooks).
-- **Bypass mode** — `claude --permission-mode acceptEdits` (auto-approves edits but still prompts for sensitive ops) or `claude --permission-mode bypassPermissions` (skips prompts entirely — use only on trusted repos).
-
-The template's `.claude/settings.json` pre-approves ~100 common patterns, so even at default most routine work is unattended.
+[Node.js](https://nodejs.org/) is required for `./scripts/check-surface-sync.sh` (via `scripts/check-surface-sync.mjs`). Install Node and re-run `validate-setup.sh`.
 
 ## Compilation / rendering
 
 ### `Undefined citation` in Beamer
 
-The `.bib` key isn't in `Bibliography_base.bib`. Run `/validate-bib` to cross-check citations against the bib file. The 3-pass XeLaTeX + bibtex sequence in `/compile-latex` resolves keys that exist; it can't invent them.
+The `.bib` key is missing from `Bibliography_base.bib`. Run the **validate-bib** skill to cross-check. A full 3-pass XeLaTeX + bibtex sequence only resolves keys that exist.
 
 ### `Overfull \hbox` warnings
 
-Text exceeds the slide's printable width. Either shorten the offending content, wrap it in a `text width=...` node (for TikZ), or switch to `\resizebox`. `/visual-audit` flags these; `/proofread` does too.
+Text exceeds the slide width — shorten, wrap TikZ `text width=...`, or use `\resizebox`. **visual-audit** and **proofread** skills flag these.
 
 ### Quarto render fails with `No valid input files`
 
-You likely invoked `quarto render` from the wrong cwd. Run it from the repo root. `/deploy` handles this automatically.
+Run `quarto render` from the **repository root** (or the directory that contains the target `.qmd`). The **deploy** skill and `sync_to_docs.sh` assume the right working directory.
 
 ### HelloWorld.tex fails to compile
 
-`./scripts/validate-setup.sh` first. If XeLaTeX is installed, re-fork a clean copy — you may have edited the sample deck without realizing it. HelloWorld is intentionally minimal and should always compile on a fresh clone.
+Run `./scripts/validate-setup.sh`. If XeLaTeX is installed, try a clean checkout — local edits to the sample deck are the usual cause. HelloWorld is meant to compile on a fresh clone.
 
-### `/extract-tikz` halts at prevention pre-check
+### TikZ prevention pre-check halts **extract-tikz**
 
-Good — the pre-check caught a P3 (bare `scale=`) or P4 (missing directional keyword on an edge label) violation. Fix the offending line in the Beamer source and re-run. See `.claude/rules/tikz-prevention.md`.
+The pre-check caught a ranked violation (for example bare `scale=` or a missing directional keyword on an edge label). Fix the line in the Beamer source and re-run. Prevention rules are consolidated in [`.cursor/rules/tikz.mdc`](.cursor/rules/tikz.mdc).
 
-## Git / hooks / CI
+## Git / CI / quality gates
 
-### Hook script permission denied
+### Surface-sync or integrity check fails
 
-`chmod +x .claude/hooks/*.py .claude/hooks/*.sh`. `./scripts/validate-setup.sh` also reports non-executable hooks.
+`./scripts/check-surface-sync.sh` compares documented counts (README, `AGENTS.md`, `CLAUDE.md` stub, guide, `docs/index.html`, templates) to files under `.cursor/skills/`, `.cursor/agents/`, `.cursor/rules/`, and optional `.cursor/hooks/`. Update every surface the script names. When Python 3 is available, the script also runs `check-skill-integrity.py`.
 
-### Pre-compact hook didn't save the plan
+### **commit** skill stops on `quality_score.py`
 
-The PreCompact hook (`.claude/hooks/pre-compact.py`) writes state to `~/.claude/sessions/<hash>/`. If the state isn't there after compaction:
-
-- Check the hook's exit code: `echo '{}' | python3 .claude/hooks/pre-compact.py` should exit 0.
-- Check permissions on `~/.claude/sessions/`.
-- Check the session hash matches — compaction logs the hash.
-
-### `/commit` fails with `quality_score.py` below threshold
-
-The script detected issues in changed files. Either fix them (recommended) or re-run `/commit` and explicitly tell Claude **"commit anyway"** or **"skip quality gate"** with a reason — the override is logged in the commit message. (There is no `--skip-quality-gate` CLI flag; the override is a natural-language signal to the skill.)
+The script reported issues in changed files. Fix them, or explicitly tell the agent to proceed with a logged override and reason (the skill documents this — there is no separate `--skip` flag).
 
 ## Palette / theming
 
-### Beamer and Quarto renderings use different colors
+### Beamer and Quarto use different colors
 
-The palette contract broke. Run `./scripts/check-palette-sync.sh` — it reports which color names are missing from one surface. Fix HEX values in **both** `Preambles/header.tex` and `Quarto/theme-template.scss` to match. See `Preambles/README.md` for the full contract.
+Run `./scripts/check-palette-sync.sh`. Align names and hex values in `Preambles/header.tex` and `Quarto/theme-template.scss`. See `Preambles/README.md`.
 
 ## R / data analysis
 
 ### `here::here()` resolves to the wrong directory
 
-`here` needs a project root marker (`.here`, `.git`, `DESCRIPTION`, or `.Rproj`). If you see wrong paths, create an empty `.here` file at the repo root.
+Ensure a project root marker exists (`.here`, `.git`, `DESCRIPTION`, or `.Rproj`). Add an empty `.here` at the repo root if needed.
 
 ### `sessionInfo.txt` not updated after analysis changes
 
-You ran `03_analyze.R` directly instead of `00_run_all.R`. Re-run `00_run_all.R` (e.g. via the `/data-analysis` skill or your usual pipeline runner) — that entrypoint writes the session snapshot as its last step.
+Prefer the pipeline entrypoint (`00_run_all.R`) so the session snapshot is written last.
 
-## Permissions / bypass / statusline (v1.6.0)
+## Peer-review pipeline
 
-### "Prompts fire despite `bypassPermissions`"
+### **review-paper** with `--peer` says journal not found
 
-Mid-session permission-mode toggles override file settings until session end. The 6-tier stack (VSCode user → VSCode workspace → CLI user `~/.claude/settings.json` → project `.claude/settings.json` → project-local `.claude/settings.local.json` → in-session runtime) is **last-wins**. Run `/permission-check` — it diffs every layer and reports which wins. Then either exit and restart the session, or `/permission-mode bypassPermissions` to set it for the current session.
-
-### `/permission-check` asks before reading `~/.claude/`
-
-That's intentional. Host-global config can contain unrelated paths and secrets. Phase A (repo-local) is automatic; Phase B (host-global, with key redaction) requires explicit confirmation. See [CHANGELOG v1.6.0 — privacy boundary](CHANGELOG.md) for context.
-
-### Seeing too many permission prompts?
-
-If `/permission-check` confirms your config is permissive but you're still being prompted, the built-in Claude Code skill **`/less-permission-prompts`** (Apr 2026) scans your transcripts for common read-only Bash and MCP tool calls and proposes a prioritized allowlist for `.claude/settings.json`. Pairs with our `/permission-check`: `permission-check` diagnoses; `less-permission-prompts` remediates.
-
-### Statusline shows `[UNKNOWN]` or blank
-
-Session JSON parse failure. Check `.claude/scripts/statusline.sh` is executable (`chmod +x`) and that `python3` is on `PATH`. Fallback output is `[?] <model> @ <pwd>` — if you see that, the hook caught a malformed session file. Restart Claude Code.
-
-## Peer-review pipeline (v1.5.0)
-
-### `/review-paper --peer AER` fails with "journal not found"
-
-The target must be in [`.claude/references/journal-profiles.md`](.claude/references/journal-profiles.md). Ships with AER / QJE / JPE / ECMA / ReStud. To add your field's journal, copy [`templates/journal-profile-template.md`](templates/journal-profile-template.md) into `journal-profiles.md` and fill in the 7 schema sections (focus, bar, domain adjustments, methods adjustments, typical concerns, referee-pool weights, optional table format).
+Add the venue to [`.cursor/references/journal-profiles.md`](.cursor/references/journal-profiles.md) using [`templates/journal-profile-template.md`](templates/journal-profile-template.md).
 
 ### Referees return near-identical reports
 
-They weren't dispositioned. The editor agent should select **two different** dispositions from the 6-way taxonomy (STRUCTURAL / CREDIBILITY / MEASUREMENT / POLICY / THEORY / SKEPTIC). If reports are clones, the editor collapsed selection — usually because the paper is narrow enough that only one taxonomy applies. Try `--peer <journal> --stress` to force adversarial disposition pairing.
+The editor step should pick **two different** dispositions from the taxonomy. If the paper is very narrow, try a stress / adversarial pairing if your skill variant supports it.
 
-### R&R follow-up loses prior round context
+## Surface-sync gate
 
-Use `--r2` / `--r3` to continue a prior review. The editor agent reloads the previous `quality_reports/peer_review_*/decision.md` and classifies each revision (addressed / partially / deferred / disagreement). If the prior decision file is missing or renamed, the chain breaks — start fresh with `--peer`.
+### "Count drift detected"
 
-## Surface-sync gate (v1.6.0)
+Match the numbers on disk under `.cursor/` to prose in all surfaces listed by the script. Do not silence the gate without fixing the docs.
 
-### `/commit` fails at Step 0b with "count drift detected"
-
-`scripts/check-surface-sync.sh` detected a count mismatch (skills / agents / rules / hooks) across docs. The script reports which surface has the stale number. Fix every surface the script flags, then re-run. **Do not bypass** — the gate exists because manual `replace_all` has missed sibling phrasings three times (PRs #70/#76/#78 in v1.5.x).
-
-### Adding a new skill / agent / rule breaks the gate
-
-Expected. The gate counts `.claude/skills/` on disk vs prose assertions. After adding a skill, update the counts in README.md, CLAUDE.md (if mentioned), `guide/workflow-guide.qmd`, `docs/index.html` og:description, and `templates/skill-template.md`. The script tells you which are stale.
-
-## Pre-Flight Reports (v1.6.0)
+## Pre-Flight reports
 
 ### Skill halts at "Pre-Flight Report failed — inputs not readable"
 
-The skill couldn't read one of its required inputs (dataset, journal profile, notation registry, `r-code-conventions.md`, etc.). Check the file path in the error, confirm permissions, and confirm that fresh forks have the expected file (e.g., `/create-lecture` has a fresh-fork fallback for the notation registry; other skills do not). Do NOT edit the skill to skip Pre-Flight — the point is to catch hallucinated variable names and missing conventions before real work starts.
+Confirm paths in the error message exist and are readable. Do not strip Pre-Flight checks from skills.
 
-### Pre-Flight passes but the agent hallucinates anyway
+## Post-Flight / **verify-claims**
 
-Open an issue with the Pre-Flight Report attached. Either the input schema was incomplete, or the agent ignored the report. Both are bugs worth filing.
+### Verifier times out or errors
 
-## Decision records (v1.6.0)
+Treat the draft as **provisional**. Retry with a narrower `--source`, or attach a PDF under `master_supporting_docs/`. Skills document `--no-verify` where supported.
 
-### Where do I save an ADR?
+### Verifier marks `cannot-verify`
 
-`quality_reports/decisions/YYYY-MM-DD_short-description.md` using [`templates/decision-record.md`](templates/decision-record.md). The directory is gitignored like `plans/` and `specs/` — commit only if you want the record visible to others. (Most forkers keep decisions local.)
+Often paywalled sources, vague claims, or missing canonical citations. Supply a DOI, arXiv ID, or repo path, or accept the flag and verify manually.
 
-## Post-Flight Verification / Chain-of-Verification (v1.7.0)
+### Integration skill hangs at Post-Flight
 
-### `/verify-claims` times out or errors
-
-The forked `claim-verifier` agent is conservative by design: it won't mark a claim as verified unless it has evidence. If it times out or errors mid-run, the skill surfaces a warning block instead of silently shipping the draft (fail-closed, like Pre-Flight). The draft is returned as **provisional** — treat it as unverified. Next steps:
-
-- **Retry** with a narrower source scope. `/verify-claims --source <specific-paper.pdf>` is faster and more reliable than letting the agent guess.
-- **Switch from WebSearch to direct fetch.** If the agent is timing out on web searches, download the PDF to `master_supporting_docs/` and pass it as `--source`.
-- **Downgrade to warning-only** with `--no-fail-closed` if you are actively reading the source yourself and just want a report.
-
-### Verifier says "cannot-verify" on a claim you believe is correct
-
-This is the verifier being honest, not stubborn. It means:
-
-- The source material is inaccessible (paywalled, broken URL, restricted dataset codebook not public).
-- The claim is worded in a way that doesn't map to a specific verifiable question (e.g., "this is a promising direction" is an opinion, not a factual claim).
-- The evidence exists but in a venue the agent can't reach (conference proceedings behind a login wall, working paper not on arXiv).
-
-Resolution: supply a canonical source (DOI / arXiv / repo path), or accept the `cannot-verify` flag in the final output and manually confirm yourself.
-
-### Integration skill (e.g., `/lit-review`) hangs at Post-Flight step
-
-If the invoking skill doesn't return after launching `claim-verifier`, check:
-
-1. `Task` tool is available to the invoking skill (check its `allowed-tools` in `SKILL.md`).
-2. The agent's `allowed-tools` include what it needs (`WebFetch`, `WebSearch`, `Read`).
-3. Network access: WebSearch + WebFetch require internet; on an offline fork they must be disabled or the verifier gated behind a check.
-
-If blocked, bypass with `--no-verify` for the current run. File an issue if the hang persists.
-
-### Opting out of Post-Flight
-
-Every affected skill accepts `--no-verify` to skip the Post-Flight step. Use when:
-
-- You are iterating rapidly and verifying yourself.
-- You have already fact-checked the sources manually.
-- CoVe's extra ~2× token cost is blocking a tight budget.
-
-Do **not** opt out when:
-
-- Producing a deliverable for external readers (literature review for a committee, R&R response for an editor, grant-proposal lit survey).
-- The draft contains >5 citations you haven't personally verified.
-- `/lit-review` just returned results — the most common hallucination vector in the whole template.
+Check network, MCP availability, and whether the verifier agent is reachable in your environment. Use documented `--no-verify` only when appropriate.
 
 ## `check-skill-integrity` failures
 
-The surface-sync gate now chains `check-skill-integrity.py` after the count-sync check. It runs four mechanical parity checks (frontmatter↔body tools, argument-hint↔body flags, internal anchor resolution, rule↔skill keyword parity) and reports P0/P1/P2 findings per file.
-
-### P0: body invokes tool X but frontmatter allowed-tools is [...]
-
-The skill's Steps/Workflow section says to use a tool (typically `Task` to spawn an agent, or `Edit`/`Write`/`MultiEdit`/`NotebookEdit`) but the frontmatter `allowed-tools` array doesn't list it. Runtime behavior: the skill will hit a tool-permission error or silently skip the step. Fix: add the missing tool to `allowed-tools`.
-
-### P1: anchor `#foo` not found in path/to/file.md
-
-An internal markdown link `[text](path#anchor)` targets a heading that doesn't exist. Either the heading was renamed, the anchor slug was hand-typed and doesn't match the GitHub-flavored-markdown transform of the heading, or the link target file is wrong. Fix: either update the anchor to match an existing heading, or add the missing heading.
-
-### P2: body documents `--foo` as option flag but argument-hint is '...'
-
-A flag is described in the skill's body (in a table, a list, or with opt-out language) but doesn't appear in the one-line `argument-hint`. Users won't discover the flag from the hint. Fix: append the flag to `argument-hint` (or remove it from the body if it's not a real option).
-
-### P0: rule foo.md lists this skill in paths: but the skill body contains none of [...]
-
-A rule's `paths:` claims the skill follows the rule's protocol, but the skill body doesn't mention the protocol's keywords. Either add the protocol to the skill (preferred) or remove the skill from the rule's `paths:`. The keyword map lives in `scripts/check-skill-integrity.py` under `RULE_KEYWORDS` — new rules need an entry there.
-
-### False positives and regex tuning
-
-If a finding looks wrong (e.g., a shell command flag being treated as a skill flag, or an example link being treated as a real link), the regex in `scripts/check-skill-integrity.py` needs tuning. Shared helper: `strip_code()` blanks out inline code spans and fenced code blocks. For new classes of false positive, add an exclusion to the relevant check and document it inline.
+Mechanical checks on `.cursor/skills/*/SKILL.md`: frontmatter `allowed-tools` vs body, `argument-hint` vs documented flags, internal `#anchors`, and related consistency. Fix P0/P1/P2 as the script describes. If a finding is a false positive, tune `scripts/check-skill-integrity.py` (for example strip code fences before link regexes).
 
 ## Scheduling autonomous work
 
-### `CronCreate` dies when my session closes
-
-By design. `CronCreate` schedules in the Claude Code REPL's own event loop — when the REPL exits (you close the window, Claude Code crashes, your usage hits a rate limit and the session terminates), the cron goes with it. Even `durable: true` doesn't save you if no REPL is running at fire time.
-
-For **short-delay polling within an active session** (e.g. "check the build every 5 minutes while I work"), `CronCreate` is fine. For anything that must **survive session termination**, use **Claude Code Routines** (Apr 2026) instead. Routines run on Anthropic's web infrastructure — your Mac does not need to be online for each fire. Use Routines for: scheduled audits, overnight batch work, autonomous execution while you're away. See `.claude/references/audit-pet-peeves.md` entry 17 for the full comparison.
-
-### PreCompact keeps blocking even after I approved the plan
-
-You probably have `CLAUDE_PRECOMPACT_BLOCK_ON_DRAFT=1` set in your environment. The hook blocks compaction at most **once** per DRAFT plan — subsequent compactions of the same plan proceed normally. If it's blocking repeatedly, either the plan's status line hasn't been updated from DRAFT to APPROVED/IN_PROGRESS (check the plan file header), or you've got a different DRAFT plan every time (the hook tracks by plan path). Unset the env var to disable the guard entirely: `unset CLAUDE_PRECOMPACT_BLOCK_ON_DRAFT`.
+This template is **Cursor-first**. Long-running or scheduled jobs belong in **CI** (GitHub Actions), **cron/Task Scheduler** on your OS, or another runner — not in the chat session. Anything tied to a single editor session stops when the session ends.
 
 ## Still stuck?
 
-- Read the [guide's troubleshooting section](https://psantanna.com/claude-code-my-workflow/workflow-guide.html#troubleshooting) for longer-form recovery scenarios.
-- Open an issue at <https://github.com/pedrohcgs/claude-code-my-workflow/issues> — the bug-report template asks for the environment details we need to help.
+- See the [guide troubleshooting section](https://psantanna.com/claude-code-my-workflow/workflow-guide.html#troubleshooting) (may still mention legacy Claude Code in places — prefer this file and `AGENTS.md` when they conflict).
+- Open an issue at <https://github.com/pedrohcgs/claude-code-my-workflow/issues>.

@@ -20,7 +20,7 @@ warn=0
 fail=0
 
 echo ""
-echo -e "${BOLD}Validating Claude Code Academic Workflow setup...${RESET}"
+echo -e "${BOLD}Validating Cursor Academic Workflow setup...${RESET}"
 echo ""
 
 check_required() {
@@ -50,16 +50,17 @@ check_optional() {
 }
 
 echo -e "${BOLD}Required tools:${RESET}"
-check_required "Claude Code"  "claude"   "https://claude.ai/install"
-check_required "XeLaTeX"      "xelatex"  "https://tug.org/texlive/ (or MacTeX: https://tug.org/mactex/)"
-check_required "Quarto"       "quarto"   "https://quarto.org/docs/get-started/"
 check_required "git"          "git"      "https://git-scm.com/downloads"
-check_required "Python 3"     "python3"  "https://python.org (needed for hooks)"
+check_required "Node.js"     "node"     "https://nodejs.org/ (for check-surface-sync.mjs)"
 echo ""
 
-echo -e "${BOLD}Recommended tools:${RESET}"
+echo -e "${BOLD}Recommended / workflow tools:${RESET}"
+check_optional "XeLaTeX"      "xelatex"  "https://tug.org/texlive/ (or MacTeX: https://tug.org/mactex/)"
+check_optional "Quarto"       "quarto"   "https://quarto.org/docs/get-started/"
+check_optional "Python 3"   "python3"  "https://python.org (for check-skill-integrity.py + palette/TikZ helpers)"
 check_optional "R"            "R"        "https://www.r-project.org/"
 check_optional "GitHub CLI"   "gh"       "https://cli.github.com/"
+check_optional "Claude Code CLI" "claude" "https://claude.ai/install (optional; not required for Cursor)"
 echo ""
 
 echo -e "${BOLD}Git configuration:${RESET}"
@@ -81,20 +82,30 @@ else
 fi
 echo ""
 
-echo -e "${BOLD}Claude Code hooks:${RESET}"
-hook_dir="$(dirname "$0")/../.claude/hooks"
+echo -e "${BOLD}Optional Cursor hooks:${RESET}"
+hook_dir="$(dirname "$0")/../.cursor/hooks"
 if [ -d "$hook_dir" ]; then
     non_exec=$(find "$hook_dir" -maxdepth 1 \( -name "*.py" -o -name "*.sh" \) ! -perm -u+x 2>/dev/null | wc -l | tr -d ' ')
     if [ "$non_exec" -eq 0 ]; then
-        echo -e "  ${GREEN}✓${RESET} All hook scripts are executable"
+        echo -e "  ${GREEN}✓${RESET} All optional hook scripts are executable"
         pass=$((pass + 1))
     else
         echo -e "  ${YELLOW}⚠${RESET} $non_exec hook script(s) not executable"
-        echo -e "    Fix: chmod +x .claude/hooks/*.py .claude/hooks/*.sh"
+        echo -e "    Fix: chmod +x .cursor/hooks/*.py .cursor/hooks/*.sh"
         warn=$((warn + 1))
     fi
 else
-    echo -e "  ${YELLOW}⚠${RESET} .claude/hooks/ directory not found (are you in the project root?)"
+    echo -e "  ${GREEN}✓${RESET} No .cursor/hooks/ directory (expected for this template)"
+    pass=$((pass + 1))
+fi
+echo ""
+
+echo -e "${BOLD}Node.js (surface-sync):${RESET}"
+if command -v node >/dev/null 2>&1; then
+    echo -e "  ${GREEN}✓${RESET} node found ($(node --version))"
+    pass=$((pass + 1))
+else
+    echo -e "  ${YELLOW}⚠${RESET} node not found — install Node 18+ to run scripts/check-surface-sync.mjs"
     warn=$((warn + 1))
 fi
 echo ""
@@ -123,7 +134,6 @@ echo ""
 # Which tools did we actually find? Gate the next-step suggestions accordingly.
 # Use string flags (not command names) so shellcheck is happy and `if` bodies
 # read naturally.
-has_claude="false";  command -v claude  >/dev/null 2>&1 && has_claude="true"
 has_xelatex="false"; command -v xelatex >/dev/null 2>&1 && has_xelatex="true"
 has_quarto="false";  command -v quarto  >/dev/null 2>&1 && has_quarto="true"
 has_r="false";       command -v R       >/dev/null 2>&1 && has_r="true"
@@ -131,39 +141,22 @@ has_r="false";       command -v R       >/dev/null 2>&1 && has_r="true"
 if [ "$fail" -gt 0 ]; then
     echo -e "${RED}Some required tools are missing.${RESET}"
     echo ""
-    echo -e "${BOLD}What you CAN do right now:${RESET}"
-    if [ "$has_claude" = "true" ]; then
-        echo "  - Open Claude Code:                      claude"
-        echo ""
-        echo "  ${BOLD}Inside Claude Code${RESET} (these are slash-commands, NOT shell commands):"
-        if [ "$has_quarto" = "true" ]; then
-            echo "    /deploy HelloWorld         # render Quarto sample"
-        fi
-        if [ "$has_xelatex" = "true" ]; then
-            echo "    /compile-latex HelloWorld  # compile Beamer sample"
-        fi
-        if [ "$has_r" = "true" ]; then
-            echo "    /data-analysis             # orchestrate R analysis"
-        fi
-        if [ "$has_xelatex" != "true" ]; then
-            echo ""
-            echo "  (Beamer workflow disabled until you install XeLaTeX: https://tug.org/texlive/)"
-        fi
-        if [ "$has_quarto" != "true" ]; then
-            echo "  (Quarto deploy disabled until you install Quarto: https://quarto.org/docs/get-started/)"
-        fi
-    else
-        echo "  - Install Claude Code first: https://claude.ai/install"
-        echo "    (Everything else in this template is orchestrated through Claude.)"
-    fi
-    echo ""
-    echo -e "${BOLD}Next:${RESET} install the missing required tool(s) listed above, then re-run this script."
+    echo -e "${BOLD}Next:${RESET} install git + Node.js, then re-run this script."
     exit 1
 fi
 
 echo -e "${GREEN}Setup looks good!${RESET} Next steps:"
-echo "  1. Open Claude Code in this directory:  claude"
-echo "  2. Compile the sample deck:              /compile-latex HelloWorld"
-echo "  3. Deploy the Quarto sample:             /deploy HelloWorld"
+echo "  1. Open this repo in Cursor."
+echo "  2. Read AGENTS.md and .cursor/rules/."
+if [ "$has_xelatex" = "true" ]; then
+    echo "  3. (Optional) Compile the sample deck with the compile-latex skill or the XeLaTeX commands in AGENTS.md."
+else
+    echo "  3. Install XeLaTeX to compile Beamer samples (https://tug.org/texlive/)."
+fi
+if [ "$has_quarto" = "true" ]; then
+    echo "  4. (Optional) Run ./scripts/sync_to_docs.sh HelloWorld for the Quarto sample."
+else
+    echo "  4. Install Quarto to render web slides (https://quarto.org/docs/get-started/)."
+fi
 echo ""
 exit 0

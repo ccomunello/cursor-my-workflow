@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Claude Code Academic Workflow — LaTeX, Quarto, Research Automation</title>
-  <meta name="description" content="A production-grade Claude Code template for AI-assisted academic research: lecture slides, papers, data analyses, and replication packages with multi-agent review and quality gates. Adopted by 15+ research groups.">
+  <meta name="description" content="A production-grade Cursor template for AI-assisted academic research: lecture slides, papers, data analyses, and replication packages with multi-agent review and quality gates. Adopted by 15+ research groups.">
   <meta name="keywords" content="Claude Code, academic workflow, LaTeX, Quarto, research automation, lecture slides, data analysis, reproducibility, econometrics, R&amp;R, peer review">
   <meta name="author" content="Pedro H. C. Sant'Anna">
   <link rel="canonical" href="https://psantanna.com/claude-code-my-workflow/">
@@ -12,7 +12,7 @@
   <!-- Open Graph / social sharing -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Claude Code Academic Workflow Template">
-  <meta property="og:description" content="A ready-to-fork Claude Code template for academic research: 28 skills, 14 specialized agents, 24 rules, adversarial QA, and quality gates.">
+  <meta property="og:description" content="A ready-to-fork Cursor template for academic research: 28 skills, 14 specialized agents, 7 rules, adversarial QA, and quality gates.">
   <meta property="og:url" content="https://psantanna.com/claude-code-my-workflow/">
 
   <!-- Structured data for Google rich snippets -->
@@ -21,7 +21,7 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "Claude Code Academic Workflow",
-    "description": "Production-grade Claude Code template for AI-assisted academic research with multi-agent review, quality gates, and adversarial QA.",
+    "description": "Production-grade Cursor template for AI-assisted academic research with multi-agent review, quality gates, and adversarial QA.",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "macOS, Linux, Windows",
     "url": "https://github.com/pedrohcgs/claude-code-my-workflow",
@@ -194,7 +194,7 @@
     <strong>Actively developed and maintained.</strong> This summarizes how I use Claude Code for academic work &mdash; slides, papers, data analysis, and more. Adopted by 15+ research groups across economics, energy, political science, and engineering. I keep learning and updating these files.
   </div>
 
-  <p>A foundation for AI-assisted academic work using <a href="https://code.claude.com/docs/en/overview">Claude Code</a>. You describe what you want &mdash; lecture slides, a research paper, a data analysis, a replication package &mdash; and Claude plans the approach, runs specialized agents, fixes issues, verifies quality, and presents results. Like a contractor who handles the entire job.</p>
+  <p>A foundation for AI-assisted academic work using <a href="https://cursor.com">Cursor</a>. You describe what you want &mdash; lecture slides, a research paper, a data analysis, a replication package &mdash; and the agent plans the approach, runs specialist review prompts, fixes issues, verifies quality, and presents results.</p>
 
   <p>
     <a class="guide-btn" href="workflow-guide.html">Read the full guide</a>
@@ -209,7 +209,7 @@
     <li><strong>14 specialized agents</strong> <span class="desc">&mdash; proofreader, slide auditor, pedagogy reviewer, R reviewer, TikZ critic, domain reviewer, adversarial QA pair, translator, verifier, claim-verifier (Chain-of-Verification), plus simulated-peer-review trio (editor, domain referee, methods referee)</span></li>
     <li><strong>Adversarial critic-fixer loop</strong> <span class="desc">&mdash; two agents that check each other's work across up to 5 rounds &mdash; the critic can't fix, the fixer can't approve</span></li>
     <li><strong>Quality scoring with mandatory verification</strong> <span class="desc">&mdash; every file scored 0&ndash;100; <code>/commit</code> halts below 80 (user can override with an explicit reason); skills that implement the orchestrator pattern verify every output before reporting done</span></li>
-    <li><strong>28 slash commands + 24 context-aware rules</strong> <span class="desc">&mdash; <code>/compile-latex</code>, <code>/proofread</code>, <code>/deploy</code>, <code>/commit</code>, <code>/qa-quarto</code>, <code>/lit-review</code>, <code>/review-paper</code>, <code>/respond-to-referees</code>, <code>/new-diagram</code>, <code>/data-analysis</code>, <code>/audit-reproducibility</code>, and more &mdash; plus quality gates, TikZ prevention/measurement, notation consistency, and R conventions</span></li>
+    <li><strong>28 slash commands + 7 context-aware rules</strong> <span class="desc">&mdash; natural-language workflows (compile-latex, proofread, deploy, commit, qa-quarto, lit-review, review-paper, respond-to-referees, new-diagram, data-analysis, audit-reproducibility, and more) plus quality gates, TikZ prevention/measurement, notation consistency, and R conventions</span></li>
     <li><strong>Simulated peer review</strong> <span class="desc">&mdash; <code>/review-paper --peer &lt;journal&gt;</code> runs a full editorial pipeline: editor desk review, two blind referees with deliberately different dispositions (STRUCTURAL / CREDIBILITY / MEASUREMENT / POLICY / THEORY / SKEPTIC), editorial synthesis with FATAL / ADDRESSABLE / TASTE classification. Calibrated to 5 econ journals (AER / QJE / JPE / ECMA / ReStud) plus a template for adding your own field. Adapted from Hugo Sant&rsquo;Anna&rsquo;s <a href="https://github.com/hugosantanna/clo-author">clo-author</a> with permission.</span></li>
     <li><strong>Research workflow skills</strong> <span class="desc">&mdash; <code>/lit-review</code> for literature synthesis, <code>/research-ideation</code> for hypothesis generation, <code>/interview-me</code> to formalize ideas, <code>/review-paper</code> for manuscript review, <code>/data-analysis</code> for end-to-end R analysis</span></li>
     <li><strong>Smart hooks</strong> <span class="desc">&mdash; Desktop notifications (macOS/Linux), pre-compaction context snapshots to session logs, progressive context-usage warnings, post-edit verify reminders</span></li>

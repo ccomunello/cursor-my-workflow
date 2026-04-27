@@ -1,0 +1,223 @@
+---
+description: Beamer slides: single source of truth, Quarto sync, no overlay commands, proofreading.
+alwaysApply: false
+globs:
+  - "Slides/**/*.tex"
+  - "Preambles/**"
+---
+
+<!-- merged from single-source-of-truth.md -->
+
+---
+paths:
+  - "Figures/**/*"
+  - "Quarto/**/*.qmd"
+  - "Slides/**/*.tex"
+---
+
+# Single Source of Truth: Enforcement Protocol
+
+**The Beamer `.tex` file is the authoritative source for ALL content.** Everything else is derived.
+
+## The SSOT Chain
+
+```
+Beamer .tex (SOURCE OF TRUTH)
+  ├── extract_tikz.tex → PDF → SVGs (derived)
+  ├── Quarto .qmd → HTML (derived)
+  ├── Bibliography_base.bib (shared)
+  └── Figures/LectureN/*.rds → plotly charts (data source)
+
+NEVER edit derived artifacts independently.
+ALWAYS propagate changes from source → derived.
+```
+
+---
+
+## TikZ Freshness Protocol (MANDATORY)
+
+**Before using ANY TikZ SVG in a Quarto slide, verify it matches the current Beamer source.**
+
+### Diff-Check Procedure
+
+1. Read the TikZ block from the Beamer `.tex` file
+2. Read the corresponding block from `Figures/LectureN/extract_tikz.tex`
+3. Compare EVERY coordinate, label, color, opacity, and anchor point
+4. If ANY difference exists: update `extract_tikz.tex` from Beamer, recompile, regenerate SVGs
+5. Only then reference the SVG in the QMD
+
+### When to Re-Extract
+
+Re-extract ALL TikZ diagrams when:
+- The Beamer `.tex` file has been modified since last extraction
+- Starting a new Quarto translation
+- Any TikZ-related quality issue is reported
+- Before any commit that includes QMD changes
+
+---
+
+## Environment Parity (MANDATORY)
+
+**Every Beamer environment MUST have a CSS equivalent before translation begins.**
+
+1. Scan the Beamer source for all custom environments
+2. Check each against your theme SCSS file
+3. If ANY environment is missing from SCSS, create it BEFORE translating
+
+---
+
+## Content Fidelity Checklist
+
+```
+[ ] Frame count: Beamer frames == Quarto slides
+[ ] Math check: every equation appears with identical notation
+[ ] Citation check: every \cite has a @key in Quarto
+[ ] Environment check: every Beamer box has CSS equivalent
+[ ] Figure check: every \includegraphics has SVG or plotly equivalent
+[ ] No added content: Quarto does not invent slides not in Beamer
+[ ] No dropped content: every Beamer idea appears in Quarto
+```
+
+
+---
+
+<!-- merged from beamer-quarto-sync.md -->
+
+---
+paths:
+  - "Slides/**/*.tex"
+  - "Quarto/**/*.qmd"
+---
+
+# Beamer → Quarto Auto-Sync Rule (MANDATORY)
+
+**Every edit to a Beamer `.tex` file MUST be immediately synced to the corresponding Quarto `.qmd` file — automatically, without the user asking.** This is non-negotiable.
+
+## The Rule
+
+When you modify a Beamer `.tex` file, you MUST also apply the equivalent change to the Quarto `.qmd` (if it exists) **in the same task**, before reporting completion. Do NOT wait to be asked. Do NOT just "flag the drift." Just do it.
+
+## Lecture Mapping
+
+<!-- Customize this table for your lectures -->
+| Lecture | Beamer | Quarto |
+|---------|--------|--------|
+| 1 | `Slides/Lecture1_Topic.tex` | `Quarto/Lecture1_Topic.qmd` |
+| 2 | `Slides/Lecture2_Topic.tex` | `Quarto/Lecture2_Topic.qmd` |
+<!-- Add rows as you create lectures -->
+
+## Workflow (Every Time)
+
+1. Apply fix to Beamer `.tex`
+2. **Immediately** apply equivalent fix to Quarto `.qmd`
+3. Compile Beamer (3-pass xelatex)
+4. Render Quarto (`./scripts/sync_to_docs.sh LectureN`)
+5. Only then report task complete
+
+## LaTeX → Quarto Translation Reference
+
+| Beamer | Quarto Equivalent |
+| ------ | ----------------- |
+| `\muted{text}` | `[text]{style="color: #525252;"}` |
+| `\key{text}` | `[**text**]{.emorygold}` |
+| `\textcolor{positive}{text}` | `[text]{.positive}` |
+| `\textcolor{negative}{text}` | `[text]{.negative}` |
+| `\item text` | `- text` |
+| `\begin{highlightbox}` | `::: {.highlightbox}` |
+| `\begin{methodbox}` | `::: {.methodbox}` |
+| `$formula$` | `$formula$` (same) |
+
+## When NOT to Sync
+
+- Quarto file doesn't exist yet
+- Change is LaTeX-only infrastructure (preamble, theme files)
+- Explicitly told to skip Quarto sync
+
+## Precedence when the Quarto file has manual post-translation edits
+
+This rule (auto-sync) and [`single-source-of-truth.md`](single-source-of-truth.md) (Beamer is authoritative) can conflict after a human has hand-edited the Quarto file. Resolution:
+
+1. **Beamer remains authoritative.** Hand-edits to Quarto that add *content* (new slides, different equations) are a violation of SSOT and should be backported to Beamer first, then re-synced down.
+2. **Presentation-only divergence is allowed.** HTML-specific callouts (e.g., `.smaller`, `{.scrollable}`, plotly embeds) can live only in Quarto. Auto-sync should not delete them when propagating Beamer edits — diff before overwriting.
+3. **On ambiguity, regenerate the Quarto file from Beamer** (e.g. `/translate-to-quarto [file]` into a scratch path, then diff against the existing Quarto) so you can compare structurally. Merge manually, keeping HTML-only decorations.
+4. **If the two files have drifted structurally** (slide count mismatch, reordered sections), treat as a bug and fix Beamer first, then regenerate Quarto from scratch via `/translate-to-quarto`.
+
+## Enforcement
+
+Before marking any Beamer editing task as complete, check:
+> "Did I also update the Quarto file?"
+
+If the answer is no and a Quarto file exists, **you are NOT done.**
+
+## When to Update This Table
+
+After creating a new Quarto translation, add it to the mapping table above.
+
+
+---
+
+<!-- merged from no-pause-beamer.md -->
+
+---
+paths:
+  - "Slides/**/*.tex"
+---
+
+# No \pause in Beamer Slides
+
+**Never use `\pause`, `\onslide`, `\only`, `\uncover`, or any overlay commands.**
+
+Use multiple slides for progressive builds, color emphasis for attention, and standout slides for pacing. If a review agent suggests adding `\pause`, ignore the recommendation.
+
+
+---
+
+<!-- merged from proofreading-protocol.md -->
+
+---
+paths:
+  - "Slides/**/*.tex"
+  - "Quarto/**/*.qmd"
+  - "quality_reports/**"
+---
+
+# Proofreading Agent Protocol (MANDATORY)
+
+**Every lecture file MUST be reviewed before any commit or PR.**
+
+**CRITICAL RULE: The agent must NEVER apply changes directly. It proposes all changes for review first.**
+
+## What the Agent Checks
+
+1. **Grammar** -- subject-verb agreement, missing articles, wrong prepositions
+2. **Typos** -- misspellings, search-and-replace corruption, duplicated words
+3. **Overflow** -- overfull hbox (Beamer), content exceeding slide boundaries (Quarto)
+4. **Consistency** -- notation, citation style (`\citet` vs `\citep`, `[@key]`), terminology
+5. **Academic quality** -- informal abbreviations, missing words, awkward phrasing
+
+## Three-Phase Workflow
+
+### Phase 1: Review & Propose (NO EDITS)
+
+Each agent:
+1. Reads the entire file
+2. Produces a **report** with every proposed change:
+   - Location (line number or slide title)
+   - Current text
+   - Proposed fix
+   - Category (grammar / typo / overflow / consistency)
+3. Saves report to `quality_reports/` (e.g., `quality_reports/LectureN_Topic_report.md`)
+4. **Does NOT modify any source files**
+
+### Phase 2: Review & Approve
+
+The user reviews the proposed changes:
+- Accepts all, accepts selectively, or requests modifications
+- **Only after explicit approval** does the agent proceed
+
+### Phase 3: Apply Fixes
+
+Apply only approved changes:
+- Use Edit tool; use `replace_all: true` for issues with multiple instances
+- Verify each edit succeeded
+- Report completion summary

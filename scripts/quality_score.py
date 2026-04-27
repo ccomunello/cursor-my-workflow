@@ -22,7 +22,7 @@ import re
 import json
 
 # ==============================================================================
-# SCORING RUBRIC (from .claude/rules/quality-gates.md)
+# SCORING RUBRIC (from .cursor/rules/academic-core.mdc — quality-gates section)
 # ==============================================================================
 
 QUARTO_RUBRIC = {
